@@ -51,12 +51,12 @@ tree_alive <- tree_alive %>%
   left_join(neighborhood, by = "treeID")
 
 # Adding soil moisture data
-tree_alive <- tree_alive %>%
+serc_analysis <- tree_alive %>%
   left_join(soil_moisture %>% select(QUADNAME, Mean),
             by = join_by(quadrat == QUADNAME)) %>%
   rename(soil.moist = Mean)
 
 # saving data
-save(tree_alive, file = here("data", "clean", "serc_analysis.Rdata"))
+save(serc_analysis, file = here("data", "clean", "serc_analysis.Rdata"))
 
 
