@@ -24,7 +24,7 @@ tree_alive <- tree_alive %>%
 
 # adding life_form
 tree_alive <- tree_alive %>%
-  left_join(species_traits %>% select(spcode, growth.alldata),
+  left_join(species_traits %>% select(spcode, speciesname, growth.alldata),
             by = c("sp" = "spcode")) %>%
   rename(lifeform = growth.alldata)
 
