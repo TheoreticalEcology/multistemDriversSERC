@@ -1,0 +1,237 @@
+---
+title: "Descriptive Analysis - SERC Multistem"
+author: "Oscar Trautner"
+date: today
+format: html
+editor: visual
+---
+
+```{r setup, include=FALSE}
+library(dplyr)
+library(ggplot2)
+library(here)
+library(forcats)
+
+load(here("data", "clean", "serc_analysis.Rdata"))
+load(here("data", "clean", "serc_stem.Rdata"))
+soil_moisture <- read.csv(here("data", "raw", "soil_moisture_coords_2011.csv"))
+```
+
+# Community Overview
+
+```{r}
+totals <- serc_analysis %>%
+  summarise(
+    n_trees = n(),
+    n_species = n_distinct(sp),
+    n_single = sum(nostems == 1),
+    n_multi = sum(nostems > 1),
+    prop_multi = n_multi / n_trees,
+    BA_total = sum(ba, na.rm = TRUE),
+    BA_per_ha = BA_total / 16,
+    BA_single = sum(ba[nostems == 1], na.rm = TRUE),
+    BA_multi = sum(ba[nostems > 1], na.rm = TRUE),
+    BA_multi_prop = BA_multi / BA_total,
+    n_species_multi = n_distinct(sp[nostems > 1]),
+    n_stems_total = sum(nostems)
+  )
+knitr::kable((totals))
+```
+
+#  Multistem species
+```{r}
+sp_20plus <- serc_analysis%>%
+  group_by(sp) %>%
+  summarise(
+    N        = n(),
+    n_single = sum(nostems == 1),
+    n_multi  = sum(nostems > 1),
+    prop_multi = round(n_multi / N, 2),
+    .groups = "drop"
+  ) %>%
+  filter(N >= 20) %>%
+  arrange(desc(prop_multi))
+
+knitr::kable(sp_20plus)
+```
+# GAM Species selection
+To ensure sufficient statistical power for binary GAMs (single vs. multi-stemmed), only species with at least 15 single-stemmed and 15 multi-stemmed individuals were retained for further analysis.
+```{r}
+sp_keep <- serc_analysis %>%
+  group_by(sp) %>%
+  summarise(
+    N        = n(),
+    n_single = sum(nostems == 1),
+    n_multi  = sum(nostems > 1),
+    prop_multi = round(n_multi / N, 2),
+    .groups = "drop"
+  ) %>%
+  filter(n_single >= 15, n_multi >= 15) %>%
+  arrange(desc(prop_multi))
+
+knitr::kable(sp_keep)
+```
+# Multistem Proportions
+```{r}
+#| fig-width: 14
+#| fig-height: 7
+# 10 focal GAM species (already computed above)
+gam_sp <- sp_keep %>% pull(sp)
+
+# Species with >= 20 individuals
+sp_20plus_plot<- serc_analysis %>%
+  count(sp) %>%
+  filter(n >= 20) %>%
+  pull(sp)
+
+# Prepare plot data
+plot_dat <- serc_analysis %>%
+  filter(sp %in% sp_20plus_plot) %>%
+  mutate(
+    lifeformS = fct_recode(lifeform,
+                           liana = "liana_shrub",
+                           shrub = "shrub_tree",
+                           tree  = "tree_shrub"),
+    nostems_grp = ifelse(nostems > 4, "5+", as.character(nostems)),
+    nostems_grp = factor(nostems_grp, levels = c("1", "2", "3", "4", "5+"))
+  ) %>%
+  mutate(speciesname = fct_reorder(speciesname, nostems,
+                                   .fun = function(x) sum(x > 1) / length(x))) %>%
+  mutate(speciesname2 = fct_recode(speciesname,
+    "**Rosa multiflora"         = "Rosa multiflora",
+    "**Lindera benzoin"         = "Lindera benzoin",
+    "**Ilex verticillata"       = "Ilex verticillata",
+    "**Viburnum prunifolium"    = "Viburnum prunifolium",
+    "**Carpinus caroliniana"    = "Carpinus caroliniana",
+    "**Acer rubrum"             = "Acer rubrum",
+    "**Fagus grandifolia"       = "Fagus grandifolia",
+    "**Fraxinus pennsylvanica"  = "Fraxinus pennsylvanica",
+    "**Liquidambar styraciflua" = "Liquidambar styraciflua",
+    "**Liriodendron tulipifera" = "Liriodendron tulipifera"
+  ))
+
+# Lifeform colors
+lf_colors <- c("liana" = "blue", "shrub" = "gold3",
+                "tree" = "darkolivegreen")
+
+# Totals for labels
+label_dat <- plot_dat %>%
+  group_by(sp, speciesname, lifeformS) %>%
+  count() %>%
+  ungroup() %>%
+  mutate(speciesname = factor(speciesname, levels = levels(plot_dat$speciesname))) %>%
+  arrange(speciesname) %>%
+  mutate(colors = ifelse(is.na(lifeformS), "gray", lf_colors[as.character(lifeformS)]))
+
+# Plot
+fig_multistem <- plot_dat %>%
+  ggplot(aes(x = fct_rev(speciesname), fill = nostems_grp)) +
+  geom_bar(position = "fill") +
+  geom_text(key_glyph = "point",
+    na.rm = TRUE,
+    data = label_dat,
+    aes(x = speciesname, y = 1, label = n, col = lifeformS),
+    inherit.aes = FALSE,
+    vjust = -0.3, size = 3.5
+  ) +
+  scale_x_discrete(labels = rev(levels(plot_dat$speciesname2))) +
+  scale_color_manual(name = "Life form", values = lf_colors, na.value = "gray") +
+  scale_fill_manual(
+    values = c("1" = NA, "2" = "#1F78B4", "3" = "#B2DF8A",
+               "4" = "#33A02C", "5+" = "#FB9A99"),
+    breaks = c("2", "3", "4", "5+"),
+    name = "Number of stems"
+  ) +
+  scale_y_continuous(labels = scales::percent_format(),
+                     expand = expansion(mult = c(0, 0.1)),
+                     limits = c(0, 1)) +
+  labs(x = "", y = "Proportion of individuals") +
+  theme_minimal() +
+  theme(
+    axis.title = element_text(size = 13),
+    legend.position = "inside",
+    legend.position.inside = c(0.94, 0.55),
+    legend.background = element_rect(fill = "white", color = "black"),
+    axis.text.x = element_text(angle = 60, hjust = 1, size = 13,
+                                colour = rev(label_dat$colors))
+  )
+
+fig_multistem
+```
+
+# Stem Rank by Species
+```{r}
+# preparing plot data
+rank_summary <- stem %>%
+  filter(status == "A") %>%
+  filter(sp %in% sp_keep$sp) %>%
+  group_by(treeID) %>%
+  mutate(nostems = n()) %>%
+  ungroup() %>%
+  mutate(arch = ifelse(nostems > 1, "multi", "single")) %>%
+  filter(arch == "multi") %>%
+  group_by(sp, treeID)%>%
+  arrange(desc(dbh), .by_group = TRUE) %>%
+  mutate(stem_rank = row_number()) %>%
+  ungroup() %>%
+  group_by(sp, stem_rank) %>%
+  summarise(mean_dbh = mean(dbh, na.rm = TRUE),
+            n_ind = n_distinct(treeID),
+            .groups = "drop") %>%
+  left_join(distinct(serc_analysis, sp, speciesname), by = "sp")
+
+# plotting
+fig_stem_rank <- ggplot(rank_summary, aes(x = stem_rank, y = mean_dbh, 
+                                    group = speciesname, color = speciesname)) +
+  geom_line() + 
+  geom_point() +
+  scale_x_log10() +
+  scale_color_viridis_d() +
+  labs(
+    x = "Stem rank within individual",
+    y = "Mean DBH (mm)",
+    color = NULL
+  ) +
+  theme_bw()
+
+fig_stem_rank
+```
+
+# Soil Moisture Map
+```{r}
+fig_map <- ggplot() +
+  geom_tile(
+    data = soil_moisture,
+    aes(x = XP +5, y = YP +5, fill = Mean),
+    width = 10, height = 10
+  ) +
+  scale_fill_gradient(
+    low    = "grey100",
+    high   = "#08519C",
+    limits = c(7.8, 100),
+    breaks   = c(7.8, 25, 50, 75, 100),
+    labels = c("7.8", "25", "50", "75", "100"),
+    oob    = scales::squish,
+    name   = "Soil moisture\n(%VWC)",
+    na.value = "white"
+  ) +
+  geom_point(
+    data  = serc_analysis,
+    aes(x = gx, y = gy),
+    size  = 0.3, alpha = 0.5, color = "grey20"
+  ) +
+  coord_equal() +
+  labs(x = "X (m)", y = "Y (m)") +
+  theme_classic()+
+  theme(
+  axis.text = element_text(size = 11),
+  axis.title = element_text(size = 12),
+  legend.text = element_text(size = 10),
+  legend.title = element_text(size = 11),
+  legend.key.height = unit(1.5, "cm")) +
+  scale_x_continuous(expand = c(0,0)) +
+  scale_y_continuous(expand = c(0,0),
+                     limits = c(0,401))
+fig_map
+```
+
