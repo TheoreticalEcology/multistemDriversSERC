@@ -1,0 +1,111 @@
+---
+title: "GAM Models - Multistem Drivers at SERC"
+author: "Oscar Trautner"
+date: today
+format: html
+editor: visual
+---
+# Setup
+```{r}
+library(tidyverse)
+library(here)
+library(gamm4)
+library(ggeffects)
+library(patchwork)
+library(DHARMa)
+library(ggh4x)
+
+load(here("data", "clean", "serc_analysis.Rdata"))
+```
+
+# Species Selection
+Species with fewer than 15 single-stemmed or 15 multi-stemmed individuals were excluded to ensure sufficient statistical power
+```{r}
+sp_keep <- serc_analysis %>%
+  group_by(sp) %>%
+  summarise(
+    N        = n(),
+    n_single = sum(nostems == 1),
+    n_multi  = sum(nostems > 1),
+    prop_multi = round(n_multi / N, 2),
+    .groups = "drop"
+  ) %>%
+  filter(n_single >= 15, n_multi >= 15)
+
+sp_list <- sp_keep %>% pull(sp)
+```
+
+# Data Preparation
+```{r}
+gam_data <- serc_analysis %>%
+  filter(sp %in% sp_list) %>%
+  mutate(multi = if_else(architecture == "multi", 1, 0),
+          multi= as.numeric(multi),
+          lifeform = factor(lifeform, levels = c("tree", "shrub")),
+          species = factor(sp)) %>%
+  select(treeID, species, gx, gy, dbh, nostems, multi, lifeform, dbh_max, all_angle_sum10, all_angle_sum15, all_angle_sum20, over_ba10, over_ba15, over_ba20, soil.moist)
+```
+
+
+# Variable Scaling
+All continuous predictors were standardized (mean = 0, SD = 1). Individuals with missing soil moisture values were excluded. 
+```{r}
+gam_data_scale <- gam_data %>%
+  mutate(
+    dbh_s      = as.numeric(scale(dbh)),
+    dbhmax_s   = as.numeric(scale(dbh_max)),
+    angle10_s  = as.numeric(scale(all_angle_sum10)),
+    angle15_s  = as.numeric(scale(all_angle_sum15)),
+    angle20_s  = as.numeric(scale(all_angle_sum20)),
+    overba10_s = as.numeric(scale(over_ba10)),
+    overba15_s = as.numeric(scale(over_ba15)),
+    overba20_s = as.numeric(scale(over_ba20)),
+    soil_s     = as.numeric(scale(soil.moist))
+  ) %>%
+  filter(!is.na(soil_s))
+```
+
+# GAM Models
+```{r}
+preds <- data.frame()
+mods <- list()
+
+for(i in 1:length(sp_list)) {
+  dat_sp <- gam_data_scale %>% filter(species == sp_list[i])
+  
+   mod <- gamm4(
+    multi ~ s(dbhmax_s) + s(soil_s) + s(angle10_s) + s(overba10_s),
+    data   = dat_sp,
+    family = binomial()
+    )
+    
+    pred_dbh <- ggpredict(mod$gam, terms = "dbhmax_s [all]") %>%
+    as.data.frame() %>%
+    mutate(species = sp_list[i],
+           variable = "dbhmax_s")
+      
+    pred_soil <- ggpredict(mod$gam, terms = "soil_s [all]") %>%
+    as.data.frame() %>%
+    mutate(species = sp_list[i],
+           variable = "soil_s")
+        
+    pred_angle <- ggpredict(mod$gam, terms = "angle10_s [all]") %>%
+    as.data.frame() %>%
+    mutate(species = sp_list[i],
+           variable = "angle10_s")
+          
+    pred_overba <- ggpredict(mod$gam, terms = "overba10_s [all]") %>%
+    as.data.frame() %>%
+    mutate(species = sp_list[i],
+           variable = "overba10_s")
+    
+    preds <- rbind(preds,
+                 pred_dbh,
+                 pred_soil,
+                 pred_angle,
+                 pred_overba)
+    mods[[sp_list[i]]] <- mod
+}
+
+```
+

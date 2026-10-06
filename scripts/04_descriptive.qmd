@@ -38,7 +38,8 @@ totals <- serc_analysis %>%
 knitr::kable((totals))
 ```
 
-#  Multistem species
+# Multistem species
+
 ```{r}
 sp_20plus <- serc_analysis%>%
   group_by(sp) %>%
@@ -54,8 +55,11 @@ sp_20plus <- serc_analysis%>%
 
 knitr::kable(sp_20plus)
 ```
+
 # GAM Species selection
+
 To ensure sufficient statistical power for binary GAMs (single vs. multi-stemmed), only species with at least 15 single-stemmed and 15 multi-stemmed individuals were retained for further analysis.
+
 ```{r}
 sp_keep <- serc_analysis %>%
   group_by(sp) %>%
@@ -71,7 +75,9 @@ sp_keep <- serc_analysis %>%
 
 knitr::kable(sp_keep)
 ```
+
 # Multistem Proportions
+
 ```{r}
 #| fig-width: 14
 #| fig-height: 7
@@ -160,6 +166,7 @@ fig_multistem
 ```
 
 # Stem Rank by Species
+
 ```{r}
 # preparing plot data
 rank_summary <- stem %>%
@@ -198,6 +205,7 @@ fig_stem_rank
 ```
 
 # Soil Moisture Map
+
 ```{r}
 fig_map <- ggplot() +
   geom_tile(
@@ -234,4 +242,3 @@ fig_map <- ggplot() +
                      limits = c(0,401))
 fig_map
 ```
-
