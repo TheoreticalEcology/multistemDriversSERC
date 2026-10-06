@@ -43,7 +43,7 @@ gam_data <- serc_analysis %>%
           multi= as.numeric(multi),
           lifeform = factor(lifeform, levels = c("tree", "shrub")),
           species = factor(sp)) %>%
-  select(treeID, species, gx, gy, dbh, nostems, multi, lifeform, dbh_max, all_angle_sum10, all_angle_sum15, all_angle_sum20, over_ba10, over_ba15, over_ba20, soil.moist)
+  select(treeID, species, gx, gy, dbh, nostems, multi, lifeform, dbh_max, log_dbh, log_dbh_max, all_angle_sum10, all_angle_sum15, all_angle_sum20, over_ba10, over_ba15, over_ba20, soil.moist)
 ```
 
 
@@ -54,6 +54,8 @@ gam_data_scale <- gam_data %>%
   mutate(
     dbh_s      = as.numeric(scale(dbh)),
     dbhmax_s   = as.numeric(scale(dbh_max)),
+    log_dbh_s  = as.numeric(scale(log_dbh)),
+    log_dbh_max_s  = as.numeric(scale(log_dbh_max)),
     angle10_s  = as.numeric(scale(all_angle_sum10)),
     angle15_s  = as.numeric(scale(all_angle_sum15)),
     angle20_s  = as.numeric(scale(all_angle_sum20)),
@@ -174,4 +176,56 @@ for (i in seq_along(sp_list)){
   plotResiduals(res,form= dat_sp$soil_s, main=names(mods)[i], quantreg = TRUE, rank = FALSE)
 }
 ```
+
+# GAMs with log_dbh_max_s als predictor 
+```{r}
+preds_max_log <-  data.frame()
+mods_max_log <-  list()
+
+for(i in seq_along(sp_list)) {
+  dat_sp <- gam_data_scale %>% filter(species == sp_list[i])
+  
+  mod <-  gamm4(
+    multi ~ s(log_dbh_max_s) + s(soil_s) + s(angle10_s) + s(overba10_s),
+    data   = dat_sp,
+    family = binomial()
+    )  
+  pred_dbh <- ggpredict(mod$gam, terms = "log_dbh_max_s [all]") %>%
+    as.data.frame() %>%
+    mutate(species = sp_list[i], 
+           variable = "log_dbh_max_s")
+  preds_max_log <- rbind(preds_max_log, pred_dbh)
+  mods_max_log[[sp_list[i]]] <- mod
+}
+```
+
+# Summary Mods_log_max
+```{r}
+edf.table_log_max <- data.frame()
+
+for (i in seq_along(sp_list)){
+ tabs <-  summary(mods_max_log[[i]]$gam)$s.table |> as.data.frame()
+ tabs$species <- sp_list[i]
+ tabs$variable <- rownames(tabs)
+ tabs <- tabs |> select(species, variable, edf, `p-value`) |> 
+   mutate( `p-value` = round( `p-value`,4))
+ edf.table_log_max <- rbind(edf.table_log_max, tabs)
+}
+edf.table_log_max |> arrange(variable)
+```
+
+# Residuals log_dbh_max_s
+```{r}
+for (i in seq_along(sp_list)){
+  res =simulateResiduals(mods_max_log[[i]]$mer)
+  
+  dat_sp <- gam_data_scale %>% filter(species == sp_list[i])
+  
+  plotResiduals(res,form= dat_sp$log_dbh_max_s, main=names(mods_max_log)[i], quantreg = TRUE, rank = FALSE)
+}
+```
+
+
+
+
 
