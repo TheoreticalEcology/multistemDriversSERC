@@ -43,6 +43,13 @@ max_dbh <- stem %>%
 tree_alive <- tree_alive %>%
   left_join(max_dbh, by = "treeID")
 
+# Adding log dbh and lof_dbh_max
+tree_alive <- tree_alive %>%
+  mutate(
+    log_dbh = log(dbh),
+    log_dbh_max = log(dbh_max)
+  )
+
 # Adding neighborhood density
 neighborhood <- neighborhood %>%
   rename(treeID = tree_id)
