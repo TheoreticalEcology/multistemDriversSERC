@@ -106,6 +106,72 @@ for(i in 1:length(sp_list)) {
                  pred_overba)
     mods[[sp_list[i]]] <- mod
 }
+```
 
+# Summary GAMs
+```{r}
+edf.table <- data.frame()
+
+for (i in seq_along(sp_list)){
+ tabs <-  summary(mods[[i]]$gam)$s.table |> as.data.frame()
+ tabs$species <- sp_list[i]
+ tabs$variable <- rownames(tabs)
+ tabs <- tabs |> select(species, variable, edf, `p-value`) |> 
+   mutate( `p-value` = round( `p-value`,4))
+ edf.table <- rbind(edf.table, tabs)
+}
+edf.table |> arrange(variable)
+```
+# Checking Residuals
+```{r}
+for (i in seq_along(sp_list)){
+  res =simulateResiduals(mods[[i]]$mer)
+  plotResiduals(res, main=names(mods)[i], quantreg = TRUE)
+}
+```
+
+# Checking different Variables
+## dbh_max
+```{r}
+for (i in seq_along(sp_list)){
+  res =simulateResiduals(mods[[i]]$mer)
+  
+  dat_sp <- gam_data_scale %>% filter(species == sp_list[i])
+  
+  plotResiduals(res,form= dat_sp$dbhmax_s, main=names(mods)[i], quantreg = TRUE, rank = FALSE)
+}
+```
+
+## neighborhood density
+```{r}
+for (i in seq_along(sp_list)){
+  res =simulateResiduals(mods[[i]]$mer)
+  
+  dat_sp <- gam_data_scale %>% filter(species == sp_list[i])
+  
+  plotResiduals(res,form= dat_sp$angle10_s, main=names(mods)[i], quantreg = TRUE, rank = FALSE)
+}
+```
+
+## light competition 
+```{r}
+for (i in seq_along(sp_list)){
+  res =simulateResiduals(mods[[i]]$mer)
+  
+  dat_sp <- gam_data_scale %>% filter(species == sp_list[i])
+  
+  plotResiduals(res,form= dat_sp$overba10_s, main=names(mods)[i], quantreg = TRUE, rank = FALSE)
+}
+```
+
+## soil moisture
+```{r}
+for (i in seq_along(sp_list)){
+  res =simulateResiduals(mods[[i]]$mer)
+  
+  dat_sp <- gam_data_scale %>% filter(species == sp_list[i])
+  
+  plotResiduals(res,form= dat_sp$soil_s, main=names(mods)[i], quantreg = TRUE, rank = FALSE)
+}
 ```
 
