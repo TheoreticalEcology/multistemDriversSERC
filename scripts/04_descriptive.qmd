@@ -94,10 +94,6 @@ sp_20plus_plot<- serc_analysis %>%
 plot_dat <- serc_analysis %>%
   filter(sp %in% sp_20plus_plot) %>%
   mutate(
-    lifeformS = fct_recode(lifeform,
-                           liana = "liana_shrub",
-                           shrub = "shrub_tree",
-                           tree  = "tree_shrub"),
     nostems_grp = ifelse(nostems > 4, "5+", as.character(nostems)),
     nostems_grp = factor(nostems_grp, levels = c("1", "2", "3", "4", "5+"))
   ) %>%
@@ -122,12 +118,12 @@ lf_colors <- c("liana" = "blue", "shrub" = "gold3",
 
 # Totals for labels
 label_dat <- plot_dat %>%
-  group_by(sp, speciesname, lifeformS) %>%
+  group_by(sp, speciesname, lifeform) %>%
   count() %>%
   ungroup() %>%
   mutate(speciesname = factor(speciesname, levels = levels(plot_dat$speciesname))) %>%
   arrange(speciesname) %>%
-  mutate(colors = ifelse(is.na(lifeformS), "gray", lf_colors[as.character(lifeformS)]))
+  mutate(colors = ifelse(is.na(lifeform), "gray", lf_colors[as.character(lifeform)]))
 
 # Plot
 fig_multistem <- plot_dat %>%
@@ -136,7 +132,7 @@ fig_multistem <- plot_dat %>%
   geom_text(key_glyph = "point",
     na.rm = TRUE,
     data = label_dat,
-    aes(x = speciesname, y = 1, label = n, col = lifeformS),
+    aes(x = speciesname, y = 1, label = n, col = lifeform),
     inherit.aes = FALSE,
     vjust = -0.3, size = 3.5
   ) +
