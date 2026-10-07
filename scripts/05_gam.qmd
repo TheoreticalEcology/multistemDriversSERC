@@ -14,11 +14,13 @@ library(ggeffects)
 library(patchwork)
 library(DHARMa)
 library(ggh4x)
+library(mgcv)
 
 load(here("data", "clean", "serc_analysis.Rdata"))
 ```
 
-# Species Selection
+# Preparation
+## Species Selection
 Species with fewer than 15 single-stemmed or 15 multi-stemmed individuals were excluded to ensure sufficient statistical power
 ```{r}
 sp_keep <- serc_analysis %>%
@@ -35,19 +37,19 @@ sp_keep <- serc_analysis %>%
 sp_list <- sp_keep %>% pull(sp)
 ```
 
-# Data Preparation
+## Building data set
 ```{r}
 gam_data <- serc_analysis %>%
   filter(sp %in% sp_list) %>%
   mutate(multi = if_else(architecture == "multi", 1, 0),
           multi= as.numeric(multi),
-          lifeform = factor(lifeform, levels = c("tree", "shrub")),
+          lifeform = factor(lifeform, levels = c("tree", "shrub","shrub_tree")),
           species = factor(sp)) %>%
   select(treeID, species, gx, gy, dbh, nostems, multi, lifeform, dbh_max, log_dbh, log_dbh_max, all_angle_sum10, all_angle_sum15, all_angle_sum20, over_ba10, over_ba15, over_ba20, soil.moist)
 ```
 
 
-# Variable Scaling
+## Variable Scaling
 All continuous predictors were standardized (mean = 0, SD = 1). Individuals with missing soil moisture values were excluded. 
 ```{r}
 gam_data_scale <- gam_data %>%
@@ -67,7 +69,8 @@ gam_data_scale <- gam_data %>%
   filter(!is.na(soil_s))
 ```
 
-# GAM Models
+# GAM Models lme4 
+## Model with dbh_max (DBH of the largest stem)
 ```{r}
 preds <- data.frame()
 mods <- list()
@@ -110,7 +113,7 @@ for(i in 1:length(sp_list)) {
 }
 ```
 
-# Summary GAMs
+### Summary GAM
 ```{r}
 edf.table <- data.frame()
 
@@ -124,7 +127,9 @@ for (i in seq_along(sp_list)){
 }
 edf.table |> arrange(variable)
 ```
-# Checking Residuals
+
+## Checking Residuals
+### General Model
 ```{r}
 for (i in seq_along(sp_list)){
   res =simulateResiduals(mods[[i]]$mer)
@@ -132,8 +137,8 @@ for (i in seq_along(sp_list)){
 }
 ```
 
-# Checking different Variables
-## dbh_max
+
+### dbh_max
 ```{r}
 for (i in seq_along(sp_list)){
   res =simulateResiduals(mods[[i]]$mer)
@@ -144,7 +149,7 @@ for (i in seq_along(sp_list)){
 }
 ```
 
-## neighborhood density
+### neighborhood density
 ```{r}
 for (i in seq_along(sp_list)){
   res =simulateResiduals(mods[[i]]$mer)
@@ -155,7 +160,7 @@ for (i in seq_along(sp_list)){
 }
 ```
 
-## light competition 
+### light competition 
 ```{r}
 for (i in seq_along(sp_list)){
   res =simulateResiduals(mods[[i]]$mer)
@@ -166,7 +171,7 @@ for (i in seq_along(sp_list)){
 }
 ```
 
-## soil moisture
+### soil moisture
 ```{r}
 for (i in seq_along(sp_list)){
   res =simulateResiduals(mods[[i]]$mer)
@@ -177,7 +182,7 @@ for (i in seq_along(sp_list)){
 }
 ```
 
-# GAMs with log_dbh_max_s als predictor 
+## Model with log_dbh_max_s 
 ```{r}
 preds_max_log <-  data.frame()
 mods_max_log <-  list()
@@ -199,7 +204,7 @@ for(i in seq_along(sp_list)) {
 }
 ```
 
-# Summary Mods_log_max
+### Summary Mods_log_max
 ```{r}
 edf.table_log_max <- data.frame()
 
@@ -214,7 +219,7 @@ for (i in seq_along(sp_list)){
 edf.table_log_max |> arrange(variable)
 ```
 
-# Residuals log_dbh_max_s
+### Residuals log_dbh_max_s
 ```{r}
 for (i in seq_along(sp_list)){
   res =simulateResiduals(mods_max_log[[i]]$mer)
@@ -226,6 +231,169 @@ for (i in seq_along(sp_list)){
 ```
 
 
+# GAM Models with mgcv
+## Model with dbh_max
+```{r}
+preds_mgcv <- data.frame()
+mods_mgcv <- list()
+
+for(i in seq_along(sp_list)) {
+  dat_sp <- gam_data_scale %>% filter(species == sp_list[i])
+  
+  mod <- mgcv::gam(multi ~ s(dbhmax_s, k = 4) + s(soil_s, k = 4) + s(angle10_s, k = 4) + s(overba10_s, k = 4),
+    data   = dat_sp,
+    family = binomial(),
+    method = "REML"
+    )
+    pred_dbh <- ggpredict(mod, terms = "dbhmax_s [all]") %>%
+    as.data.frame() %>%
+    mutate(species = sp_list[i],
+           variable = "dbhmax_s")
+      
+    pred_soil <- ggpredict(mod, terms = "soil_s [all]") %>%
+    as.data.frame() %>%
+    mutate(species = sp_list[i],
+           variable = "soil_s")
+        
+    pred_angle <- ggpredict(mod, terms = "angle10_s [all]") %>%
+    as.data.frame() %>%
+    mutate(species = sp_list[i],
+           variable = "angle10_s")
+          
+    pred_overba <- ggpredict(mod, terms = "overba10_s [all]") %>%
+    as.data.frame() %>%
+    mutate(species = sp_list[i],
+           variable = "overba10_s")
+    
+    preds_mgcv <- rbind(preds_mgcv,
+                 pred_dbh,
+                 pred_soil,
+                 pred_angle,
+                 pred_overba)
+    mods_mgcv[[sp_list[i]]] <- mod
+}
+```
+
+### Summary GAM dbh_max 
+```{r}
+edf.table_mgcv <- data.frame()
+
+for (i in seq_along(sp_list)){
+ tabs <-  summary(mods_mgcv[[i]])$s.table |> as.data.frame()
+ tabs$species <- sp_list[i]
+ tabs$variable <- rownames(tabs)
+ tabs <- tabs |> select(species, variable, edf, `p-value`) |> 
+   mutate( `p-value` = round( `p-value`,4))
+ edf.table_mgcv <- rbind(edf.table_mgcv, tabs)
+}
+edf.table_mgcv |> arrange(variable)
+```
+
+## Checking Residuals
+### General Model
+```{r}
+for (i in seq_along(sp_list)){
+  res =simulateResiduals(mods_mgcv[[i]])
+  plotResiduals(res, main=names(mods_mgcv)[i], quantreg = TRUE)
+}
+```
+
+### dbh_max
+```{r}
+for (i in seq_along(sp_list)){
+  res =simulateResiduals(mods_mgcv[[i]])
+  
+  dat_sp <- gam_data_scale %>% filter(species == sp_list[i])
+  
+  plotResiduals(res,form= dat_sp$dbhmax_s, main=names(mods_mgcv)[i], quantreg = TRUE, rank = FALSE)
+}
+```
+
+### neighborhood density
+```{r}
+for (i in seq_along(sp_list)){
+  res =simulateResiduals(mods_mgcv[[i]])
+  
+  dat_sp <- gam_data_scale %>% filter(species == sp_list[i])
+  
+  plotResiduals(res,form= dat_sp$angle10_s, main=names(mods_mgcv)[i], quantreg = TRUE, rank = FALSE)
+}
+```
+
+### light competiton
+```{r}
+for (i in seq_along(sp_list)){
+  res =simulateResiduals(mods_mgcv[[i]])
+  
+  dat_sp <- gam_data_scale %>% filter(species == sp_list[i])
+  
+  plotResiduals(res,form= dat_sp$overba10_s, main=names(mods_mgcv)[i], quantreg = TRUE, rank = FALSE)
+}
+```
+
+### soil mositure
+```{r}
+for (i in seq_along(sp_list)){
+  res =simulateResiduals(mods_mgcv[[i]])
+  
+  dat_sp <- gam_data_scale %>% filter(species == sp_list[i])
+  
+  plotResiduals(res,form= dat_sp$soil_s, main=names(mods_mgcv)[i], quantreg = TRUE, rank = FALSE)
+}
+```
+
+## plotting GAM
+```{r}
+# getting info which species is significant
+sig_mgcv <- edf.table_mgcv %>%
+  mutate(
+    variable   = gsub("s\\(|\\)", "", variable),  # "s(dbhmax_s)" → "dbhmax_s"
+    significant = `p-value` < 0.05
+  ) %>%
+  select(species, variable, significant)
+
+preds_mgcv2 <- preds_mgcv %>%
+  left_join(sig_mgcv, by = c("species", "variable"))
+
+lifeform_lu <- gam_data_scale %>%
+  distinct(species, lifeform) %>%
+  mutate(species = as.character(species))
+
+preds_mgcv2 <- preds_mgcv2 %>%
+  left_join(lifeform_lu, by = "species")
+
+new_labs <- c(
+  angle10_s = "Neighbourhood density",
+  dbhmax_s  = "DBH",
+  overba10_s = "Light competition",
+  soil_s = "Soil moisture"
+)
+p_shrubs <- preds_mgcv2%>%
+  filter(lifeform %in% c("shrub", "shrub_tree")) %>%
+  ggplot(aes(x = x, y = predicted)) +
+  geom_line(aes(linetype = significant), linewidth = 0.8) +
+  scale_linetype_manual(values = c("TRUE" = "solid", "FALSE" = "dashed")) +
+  facet_grid(species ~ variable,
+             scales = "free",
+             labeller = labeller(variable = new_labs)) +
+  theme_bw() +
+  ggtitle("Shrubs")
+
+p_trees <- preds_mgcv2%>%
+  filter(lifeform == "tree") %>%
+  ggplot(aes(x = x, y = predicted)) +
+  geom_line(aes(linetype = significant), linewidth = 0.8) +
+  scale_linetype_manual(values = c("TRUE" = "solid", "FALSE" = "dashed")) +
+  facet_grid(species ~ variable,
+             scales = "free",
+             labeller = labeller(variable = new_labs)) +
+  theme_bw() +
+  ggtitle("Trees")
+
+
+p_combined <- p_shrubs + p_trees + plot_layout(heights = c(0.6,1))
+p_combined
+```
 
 
 

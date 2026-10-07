@@ -4,6 +4,8 @@
 .Ruserdata
 .DS_Store
 
-# Quarto output files
-scripts/04_descriptive_files/
-scripts/04_descriptive.html
+# Quarto output / temp files
+scripts/*_files/
+scripts/*.html
+*.rmarkdown
+.quarto/
