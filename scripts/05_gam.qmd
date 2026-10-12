@@ -295,7 +295,177 @@ for (i in seq_along(sp_list)){
 }
 edf.table_mgcv |> arrange(variable)
 ```
+## Model Diagnostics
+### Convergence
+```{r}
+conv.table <- data.frame()
 
+for(i in seq_along(sp_list)) {
+  tabs <- data.frame(
+    species = sp_list[i],
+    converged = mods_mgcv[[i]]$converged
+  )
+    conv.table <- rbind(conv.table, tabs)
+}
+conv.table
+```
+### Basis dimension (k.check)
+```{r}
+checking.k <- data.frame()
+set.seed(42)
+
+for (i in seq_along(sp_list)) {
+  tabs <- k.check(mods_mgcv[[i]]) |> as.data.frame()
+  tabs$species  <- sp_list[i]
+  tabs$variable <- rownames(tabs)
+  tabs <- tabs |>
+    select(species, variable, `k'`, edf, `k-index`, `p-value`) |>
+    mutate(`p-value` = round(`p-value`, 4))
+  checking.k <- rbind(checking.k, tabs)
+}
+
+checking.k |> arrange(variable)
+```
+### Sensitivity check: basis dimension (k=8)
+```{r}
+
+preds_mgcv_k8 <- data.frame()
+mods_mgcv_k8 <- list()
+
+for(i in seq_along(sp_list)) {
+  dat_sp <- gam_data_scale %>% filter(species == sp_list[i])
+  
+  mod <- mgcv::gam(multi ~ s(dbhmax_s, k = 8) + s(soil_s, k = 8) + s(angle10_s, k = 8) + s(overba10_s, k = 8),
+    data   = dat_sp,
+    family = binomial(),
+    method = "REML"
+    )
+    pred_dbh <- ggpredict(mod, terms = "dbhmax_s [all]") %>%
+    as.data.frame() %>%
+    mutate(species = sp_list[i],
+           variable = "dbhmax_s")
+      
+    pred_soil <- ggpredict(mod, terms = "soil_s [all]") %>%
+    as.data.frame() %>%
+    mutate(species = sp_list[i],
+           variable = "soil_s")
+        
+    pred_angle <- ggpredict(mod, terms = "angle10_s [all]") %>%
+    as.data.frame() %>%
+    mutate(species = sp_list[i],
+           variable = "angle10_s")
+          
+    pred_overba <- ggpredict(mod, terms = "overba10_s [all]") %>%
+    as.data.frame() %>%
+    mutate(species = sp_list[i],
+           variable = "overba10_s")
+    
+    preds_mgcv_k8 <- rbind(preds_mgcv_k8,
+                 pred_dbh,
+                 pred_soil,
+                 pred_angle,
+                 pred_overba)
+    mods_mgcv_k8[[sp_list[i]]] <- mod
+}
+
+checking.k8 <- data.frame()
+set.seed(42)
+
+for (i in seq_along(sp_list)) {
+  tabs <- k.check(mods_mgcv_k8[[i]]) |> as.data.frame()
+  tabs$species  <- sp_list[i]
+  tabs$variable <- rownames(tabs)
+  tabs <- tabs |>
+    select(species, variable, `k'`, edf, `k-index`, `p-value`) |>
+    mutate(`p-value` = round(`p-value`, 4))
+  checking.k8 <- rbind(checking.k8, tabs) 
+}
+
+checking.k8 |> arrange(variable)
+
+```
+
+```{r}
+k_compare <- left_join(
+  checking.k  |> select(species, variable, edf, `k-index`),
+  checking.k8 |> select(species, variable, edf, `k-index`),
+  by = c("species", "variable"),
+  suffix = c("_k4", "_k8")
+) |>
+  mutate(diff_edf = edf_k8 - edf_k4) |>
+  arrange(desc(diff_edf))
+
+k_compare
+```
+### comparing visuals
+```{r}
+### Comparing visuals (k = 4 vs. k = 8)
+
+lifeform_lu <- gam_data_scale %>%
+  distinct(species, lifeform) %>%
+  mutate(species = as.character(species))
+
+new_labs <- c(
+  angle10_s = "Neighbourhood density",
+  dbhmax_s  = "DBH",
+  overba10_s = "Light competition",
+  soil_s = "Soil moisture"
+)
+
+preds_compare <- bind_rows(
+  preds_mgcv    |> mutate(k = "4"),
+  preds_mgcv_k8 |> mutate(k = "8")
+) |>
+  left_join(lifeform_lu, by = "species")
+
+p_shrubs_k <- preds_compare %>%
+  filter(lifeform == "shrub") %>%
+  ggplot(aes(x = x, y = predicted)) +
+  geom_ribbon(aes(ymin = conf.low, ymax = conf.high, fill = k), alpha = 0.2) +
+  geom_line(aes(colour = k), linewidth = 0.8) +
+  facet_grid(species ~ variable,
+             scales = "free",
+             labeller = labeller(variable = new_labs)) +
+  theme_bw() +
+  ggtitle("Shrubs")
+
+p_trees_k <- preds_compare %>%
+  filter(lifeform == "tree") %>%
+  ggplot(aes(x = x, y = predicted)) +
+  geom_ribbon(aes(ymin = conf.low, ymax = conf.high, fill = k), alpha = 0.2) +
+  geom_line(aes(colour = k), linewidth = 0.8) +
+  facet_grid(species ~ variable,
+             scales = "free",
+             labeller = labeller(variable = new_labs)) +
+  theme_bw() +
+  ggtitle("Trees")
+
+p_shrubs_k + p_trees_k + plot_layout(heights = c(0.6, 1), guides = "collect")
+```
+Comparison of k=4 and k=8 in all species and variables. Results in direction and form stay mostly the same for 8 out of 10 species. LIBE3 DBH diverges at high DBH values where data are sparse. ROMU and ILVE are not robust to the choice of k, likely due to small sample size. 
+We proceed with k=4, because it caps overfitting in species with small sample size. 
+
+### Checking concurvity
+```{r}
+concurvity(mods_mgcv[[1]], full = TRUE)
+
+conc.table <- data.frame()
+
+for (i in seq_along(sp_list)) {
+  tabs <- concurvity(mods_mgcv[[i]], full = TRUE) |> t() |> as.data.frame()
+  tabs$species  <- sp_list[i]
+  tabs$variable <- rownames(tabs)
+  tabs <- tabs |>
+    filter(variable != "para") |>
+    select(species, variable, worst, observed, estimate)
+  conc.table <- rbind(conc.table, tabs)
+}
+
+rownames(conc.table) <- NULL
+conc.table |> arrange(desc(worst))
+```
+Maximum concurvity (worst) was 0.61 (moderate) and overlap occurred mainly between light competition (overba) and neighbourhood density (angle). 
+The value is below the commonly used threshold of 0.8. DBH and soil moisture showed little overlap. So no changes to the model were made.
 
 ## Checking Residuals
 ### General Model
@@ -363,21 +533,11 @@ sig_mgcv <- edf.table_mgcv %>%
 preds_mgcv2 <- preds_mgcv %>%
   left_join(sig_mgcv, by = c("species", "variable"))
 
-lifeform_lu <- gam_data_scale %>%
-  distinct(species, lifeform) %>%
-  mutate(species = as.character(species))
-
 preds_mgcv2 <- preds_mgcv2 %>%
   left_join(lifeform_lu, by = "species")
 
-new_labs <- c(
-  angle10_s = "Neighbourhood density",
-  dbhmax_s  = "DBH",
-  overba10_s = "Light competition",
-  soil_s = "Soil moisture"
-)
 p_shrubs <- preds_mgcv2%>%
-  filter(lifeform %in% c("shrub", "shrub_tree")) %>%
+  filter(lifeform == "shrub") %>%
   ggplot(aes(x = x, y = predicted)) +
   geom_line(aes(linetype = significant), linewidth = 0.8) +
   scale_linetype_manual(values = c("TRUE" = "solid", "FALSE" = "dashed")) +
