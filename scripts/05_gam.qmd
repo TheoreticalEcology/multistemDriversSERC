@@ -5,7 +5,9 @@ date: today
 format: html
 editor: visual
 ---
+
 # Setup
+
 ```{r}
 library(tidyverse)
 library(here)
@@ -20,16 +22,20 @@ load(here("data", "clean", "serc_analysis.Rdata"))
 ```
 
 # Preparation
+
 ## Data filtering
- Individuals with missing soil moisture values were excluded.
+
+Individuals with missing soil moisture values were excluded.
+
 ```{r}
 serc_complete <- serc_analysis %>%
   filter(!is.na(soil.moist))
 ```
 
 ## Species Selection
-Species with fewer than 15 single-stemmed or 15 multi-stemmed individuals were excluded 
-(pragmatic minimum to allow fitting species-specific models).
+
+Species with fewer than 15 single-stemmed or 15 multi-stemmed individuals were excluded (pragmatic minimum to allow fitting species-specific models).
+
 ```{r}
 sp_keep <- serc_complete %>%
   group_by(sp) %>%
@@ -46,6 +52,7 @@ sp_list <- sp_keep %>% pull(sp)
 ```
 
 ## Building data set
+
 ```{r}
 gam_data <- serc_complete %>%
   filter(sp %in% sp_list) %>%
@@ -56,9 +63,10 @@ gam_data <- serc_complete %>%
   select(treeID, species, gx, gy, dbh, nostems, multi, lifeform, dbh_max, log_dbh, log_dbh_max, all_angle_sum10, all_angle_sum15, all_angle_sum20, over_ba10, over_ba15, over_ba20, soil.moist)
 ```
 
-
 ## Variable Scaling
-All continuous predictors were standardized (mean = 0, SD = 1). 
+
+All continuous predictors were standardized (mean = 0, SD = 1).
+
 ```{r}
 gam_data_scale <- gam_data %>%
   mutate(
@@ -76,8 +84,10 @@ gam_data_scale <- gam_data %>%
   )
 ```
 
-# GAM Models lme4 
+# GAM Models lme4
+
 ## Model with dbh_max (DBH of the largest stem)
+
 ```{r}
 preds <- data.frame()
 mods <- list()
@@ -121,6 +131,7 @@ for(i in 1:length(sp_list)) {
 ```
 
 ### Summary GAM
+
 ```{r}
 edf.table <- data.frame()
 
@@ -136,7 +147,9 @@ edf.table |> arrange(variable)
 ```
 
 ## Checking Residuals
+
 ### General Model
+
 ```{r}
 for (i in seq_along(sp_list)){
   res =simulateResiduals(mods[[i]]$mer)
@@ -144,8 +157,8 @@ for (i in seq_along(sp_list)){
 }
 ```
 
-
 ### dbh_max
+
 ```{r}
 for (i in seq_along(sp_list)){
   res =simulateResiduals(mods[[i]]$mer)
@@ -157,6 +170,7 @@ for (i in seq_along(sp_list)){
 ```
 
 ### neighborhood density
+
 ```{r}
 for (i in seq_along(sp_list)){
   res =simulateResiduals(mods[[i]]$mer)
@@ -167,7 +181,8 @@ for (i in seq_along(sp_list)){
 }
 ```
 
-### light competition 
+### light competition
+
 ```{r}
 for (i in seq_along(sp_list)){
   res =simulateResiduals(mods[[i]]$mer)
@@ -179,6 +194,7 @@ for (i in seq_along(sp_list)){
 ```
 
 ### soil moisture
+
 ```{r}
 for (i in seq_along(sp_list)){
   res =simulateResiduals(mods[[i]]$mer)
@@ -189,7 +205,8 @@ for (i in seq_along(sp_list)){
 }
 ```
 
-## Model with log_dbh_max_s 
+## Model with log_dbh_max_s
+
 ```{r}
 preds_max_log <-  data.frame()
 mods_max_log <-  list()
@@ -212,6 +229,7 @@ for(i in seq_along(sp_list)) {
 ```
 
 ### Summary Mods_log_max
+
 ```{r}
 edf.table_log_max <- data.frame()
 
@@ -227,6 +245,7 @@ edf.table_log_max |> arrange(variable)
 ```
 
 ### Residuals log_dbh_max_s
+
 ```{r}
 for (i in seq_along(sp_list)){
   res =simulateResiduals(mods_max_log[[i]]$mer)
@@ -237,9 +256,10 @@ for (i in seq_along(sp_list)){
 }
 ```
 
-
 # GAM Models with mgcv
+
 ## Model with dbh_max
+
 ```{r}
 preds_mgcv <- data.frame()
 mods_mgcv <- list()
@@ -281,7 +301,8 @@ for(i in seq_along(sp_list)) {
 }
 ```
 
-### Summary GAM dbh_max 
+### Summary GAM dbh_max
+
 ```{r}
 edf.table_mgcv <- data.frame()
 
@@ -295,8 +316,11 @@ for (i in seq_along(sp_list)){
 }
 edf.table_mgcv |> arrange(variable)
 ```
+
 ## Model Diagnostics
+
 ### Convergence
+
 ```{r}
 conv.table <- data.frame()
 
@@ -309,7 +333,9 @@ for(i in seq_along(sp_list)) {
 }
 conv.table
 ```
+
 ### Basis dimension (k.check)
+
 ```{r}
 checking.k <- data.frame()
 set.seed(42)
@@ -326,7 +352,9 @@ for (i in seq_along(sp_list)) {
 
 checking.k |> arrange(variable)
 ```
+
 ### Sensitivity check: basis dimension (k=8)
+
 ```{r}
 
 preds_mgcv_k8 <- data.frame()
@@ -397,7 +425,9 @@ k_compare <- left_join(
 
 k_compare
 ```
+
 ### comparing visuals
+
 ```{r}
 ### Comparing visuals (k = 4 vs. k = 8)
 
@@ -442,10 +472,11 @@ p_trees_k <- preds_compare %>%
 
 p_shrubs_k + p_trees_k + plot_layout(heights = c(0.6, 1), guides = "collect")
 ```
-Comparison of k=4 and k=8 in all species and variables. Results in direction and form stay mostly the same for 8 out of 10 species. LIBE3 DBH diverges at high DBH values where data are sparse. ROMU and ILVE are not robust to the choice of k, likely due to small sample size. 
-We proceed with k=4, because it caps overfitting in species with small sample size. 
+
+Comparison of k=4 and k=8 in all species and variables. Results in direction and form stay mostly the same for 8 out of 10 species. LIBE3 DBH diverges at high DBH values where data are sparse. ROMU and ILVE are not robust to the choice of k, likely due to small sample size. We proceed with k=4, because it caps overfitting in species with small sample size.
 
 ### Checking concurvity
+
 ```{r}
 concurvity(mods_mgcv[[1]], full = TRUE)
 
@@ -464,11 +495,13 @@ for (i in seq_along(sp_list)) {
 rownames(conc.table) <- NULL
 conc.table |> arrange(desc(worst))
 ```
-Maximum concurvity (worst) was 0.61 (moderate) and overlap occurred mainly between light competition (overba) and neighbourhood density (angle). 
-The value is below the commonly used threshold of 0.8. DBH and soil moisture showed little overlap. So no changes to the model were made.
+
+Maximum concurvity (worst) was 0.61 (moderate) and overlap occurred mainly between light competition (overba) and neighbourhood density (angle). The value is below the commonly used threshold of 0.8. DBH and soil moisture showed little overlap. So no changes to the model were made.
 
 ## Checking Residuals
+
 ### General Model
+
 ```{r}
 for (i in seq_along(sp_list)){
   res =simulateResiduals(mods_mgcv[[i]])
@@ -477,6 +510,7 @@ for (i in seq_along(sp_list)){
 ```
 
 ### dbh_max
+
 ```{r}
 for (i in seq_along(sp_list)){
   res =simulateResiduals(mods_mgcv[[i]])
@@ -488,6 +522,7 @@ for (i in seq_along(sp_list)){
 ```
 
 ### neighborhood density
+
 ```{r}
 for (i in seq_along(sp_list)){
   res =simulateResiduals(mods_mgcv[[i]])
@@ -499,6 +534,7 @@ for (i in seq_along(sp_list)){
 ```
 
 ### light competiton
+
 ```{r}
 for (i in seq_along(sp_list)){
   res =simulateResiduals(mods_mgcv[[i]])
@@ -510,6 +546,7 @@ for (i in seq_along(sp_list)){
 ```
 
 ### soil mositure
+
 ```{r}
 for (i in seq_along(sp_list)){
   res =simulateResiduals(mods_mgcv[[i]])
@@ -520,7 +557,51 @@ for (i in seq_along(sp_list)){
 }
 ```
 
+## Checking Spatial Autocorrelation
+```{r}
+set.seed(42)
+spatTests <- list()
+
+for (i in seq_along(sp_list)) {
+  dat_sp <- gam_data_scale %>%
+    filter(species == sp_list[i])
+
+  res <- simulateResiduals(mods_mgcv[[i]])
+
+  stopifnot(length(res$scaledResiduals) == nrow(dat_sp))
+
+  spatTests[[sp_list[i]]] <- testSpatialAutocorrelation(
+    simulationOutput = res,
+    x = jitter(dat_sp$gx, amount = 0.001),
+    y = jitter(dat_sp$gy, amount = 0.001),
+    plot = TRUE
+  )
+  mtext(sp_list[i], side = 3, line = 0.3, font = 2)
+}
+```
+Creating table with Moran's I
+```{r}
+moran_table <- map_dfr(sp_list, function(sp) {
+  test <- spatTests[[sp]]
+  data.frame(
+    species  = sp,
+    n        = sum(gam_data_scale$species == sp),
+    observed = round(test$statistic["observed"], 5),
+    expected = round(test$statistic["expected"], 5),
+    sd       = round(test$statistic["sd"], 5),
+    p.value  = ifelse(test$p.value < 0.001, "< 0.001",
+                      as.character(round(test$p.value, 4)))
+  )
+}) 
+```
+## Save final models (after diagnostics)
+```{r}
+saveRDS(mods_mgcv, here("output", "models", "mods_mgcv.rds"))
+saveRDS(gam_data_scale, here("data", "clean", "gam_data_scale.rds"))
+```
+
 ## plotting GAM
+
 ```{r}
 # getting info which species is significant
 sig_mgcv <- edf.table_mgcv %>%
@@ -562,6 +643,3 @@ p_trees <- preds_mgcv2%>%
 p_combined <- p_shrubs + p_trees + plot_layout(heights = c(0.6,1))
 p_combined
 ```
-
-
-
