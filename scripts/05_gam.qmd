@@ -20,10 +20,18 @@ load(here("data", "clean", "serc_analysis.Rdata"))
 ```
 
 # Preparation
-## Species Selection
-Species with fewer than 15 single-stemmed or 15 multi-stemmed individuals were excluded to ensure sufficient statistical power
+## Data filtering
+ Individuals with missing soil moisture values were excluded.
 ```{r}
-sp_keep <- serc_analysis %>%
+serc_complete <- serc_analysis %>%
+  filter(!is.na(soil.moist))
+```
+
+## Species Selection
+Species with fewer than 15 single-stemmed or 15 multi-stemmed individuals were excluded 
+(pragmatic minimum to allow fitting species-specific models).
+```{r}
+sp_keep <- serc_complete %>%
   group_by(sp) %>%
   summarise(
     N        = n(),
@@ -39,18 +47,18 @@ sp_list <- sp_keep %>% pull(sp)
 
 ## Building data set
 ```{r}
-gam_data <- serc_analysis %>%
+gam_data <- serc_complete %>%
   filter(sp %in% sp_list) %>%
   mutate(multi = if_else(architecture == "multi", 1, 0),
           multi= as.numeric(multi),
-          lifeform = factor(lifeform, levels = c("tree", "shrub","shrub_tree")),
+          lifeform = factor(lifeform, levels = c("tree", "shrub")),
           species = factor(sp)) %>%
   select(treeID, species, gx, gy, dbh, nostems, multi, lifeform, dbh_max, log_dbh, log_dbh_max, all_angle_sum10, all_angle_sum15, all_angle_sum20, over_ba10, over_ba15, over_ba20, soil.moist)
 ```
 
 
 ## Variable Scaling
-All continuous predictors were standardized (mean = 0, SD = 1). Individuals with missing soil moisture values were excluded. 
+All continuous predictors were standardized (mean = 0, SD = 1). 
 ```{r}
 gam_data_scale <- gam_data %>%
   mutate(
@@ -65,8 +73,7 @@ gam_data_scale <- gam_data %>%
     overba15_s = as.numeric(scale(over_ba15)),
     overba20_s = as.numeric(scale(over_ba20)),
     soil_s     = as.numeric(scale(soil.moist))
-  ) %>%
-  filter(!is.na(soil_s))
+  )
 ```
 
 # GAM Models lme4 
@@ -288,6 +295,7 @@ for (i in seq_along(sp_list)){
 }
 edf.table_mgcv |> arrange(variable)
 ```
+
 
 ## Checking Residuals
 ### General Model
