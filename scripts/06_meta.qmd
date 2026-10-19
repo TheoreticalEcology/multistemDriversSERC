@@ -488,6 +488,7 @@ est_cat
 names(models_cat)                  
 summary(models_cat$tree_soil_s)     
 ```
+
 ```{r}
 
 x_labels <- c(soil_s     = "Soil moisture (% VWC)",
@@ -530,5 +531,120 @@ plots_cat$overba10_s
 ```{r}
 (p_dbh | plots_cat$soil_s) /
 (plots_cat$angle10_s | plots_cat$overba10_s)
+```
+
+# Meta-regression of range contrasts (2.5 % vs. 97.5 % quantile)
+```{r}
+# Calculating the difference between the 2,5% and 97,5% quantile on the logit-scale
+# SE via lpmatrix and coefficient covariance (vcov)
+# unconditional = TRUE includes smoothing-parameter uncertainty.
+dat_rc <- tibble()
+
+for(tm in all_terms){
+  s_rc <- specs[[tm]]
+  
+  other_terms_rc <- paste0("s(", setdiff(all_terms, tm), ")")
+  
+  for(sp in sp_list) {
+    r_rc <- s_rc$range_tbl %>% filter(species == sp)
+    
+    x_rc <- c(r_rc$lower, r_rc$upper)
+    
+    nd_rc <- tibble(dbhmax_s = 0, soil_s = 0, angle10_s = 0, overba10_s = 0,
+                   .rows = length(x_rc))
+    
+    nd_rc[[tm]] <- (x_rc - s_rc$center) / s_rc$sc
+    
+    X_rc <- predict(mods_mgcv[[sp]], newdata = nd_rc, type = "lpmatrix",
+                    exclude = other_terms_rc)
+    
+    d_rc <- X_rc[2, ] - X_rc[1, ]
+    
+    b_rc  <- coef(mods_mgcv[[sp]])
+    
+    Vp_rc <- vcov(mods_mgcv[[sp]], unconditional = TRUE)
+    
+    lor_rc <- sum(d_rc * b_rc)
+    
+    se_rc <- sqrt(as.numeric(t(d_rc) %*% Vp_rc %*% d_rc))
+    
+    dat_rc <- bind_rows(dat_rc,
+                        tibble(term    = tm,
+                               species = sp,
+                               lower   = r_rc$lower,
+                               upper   = r_rc$upper,
+                               lor     = lor_rc,
+                               se      = se_rc))
+  }
+}
+dat_rc <- dat_rc %>% left_join(sp.life, by = "species")
+```
+
+## Summarys
+```{r}
+est_rc <- tibble()
+models_rc <- list()   
+
+for (tm in all_terms) {
+
+  dat_tm_rc <- dat_rc %>% filter(term == tm)
+
+  m_lf_rc <- rma(yi = lor, sei = se, mods = ~ lifeform - 1,
+                 data = dat_tm_rc, test = "knha")
+  
+  models_rc[[tm]] <- m_lf_rc 
+
+
+  est_rc <- bind_rows(est_rc,
+                      tibble(term     = tm,
+                             lifeform = c("shrub", "tree"),
+                             lor      = as.numeric(coef(m_lf_rc)),
+                             ci.lb    = m_lf_rc$ci.lb,
+                             ci.ub    = m_lf_rc$ci.ub))
+}
+
+#summary(models_rc$dbhmax_s)
+#summary(models_rc$soil_s)
+#summary(models_rc$angle10_s)
+#summary(models_rc$overba10_s)
+est_rc
+```
+## Plotting range contrasts
+```{r}
+term_labels <- c(dbhmax_s   = "Size (DBH)",
+                 soil_s     = "Soil moisture",
+                 angle10_s  = "Neighbourhood density",
+                 overba10_s = "Light competition")
+
+dat_plot_rc <- dat_rc %>%
+  mutate(term = factor(term, levels = all_terms, labels = term_labels[all_terms]))
+
+est_plot_rc <- est_rc %>%
+  mutate(term = factor(term, levels = all_terms, labels = term_labels[all_terms]))
+
+set.seed(1)   
+
+p_rc <- ggplot() +
+  geom_hline(yintercept = 0, linetype = "dashed", colour = "grey50") +
+
+  geom_pointrange(data = dat_plot_rc,
+                  aes(x = lifeform, y = lor,
+                      ymin = lor - 1.96 * se, ymax = lor + 1.96 * se,
+                      colour = lifeform),
+                  position = position_jitter(width = 0.15, height = 0),
+                  size = 0.3, alpha = 0.35) +
+
+  geom_pointrange(data = est_plot_rc,
+                  aes(x = lifeform, y = lor, ymin = ci.lb, ymax = ci.ub,
+                      colour = lifeform),
+                  size = 0.8, linewidth = 1.1) +
+  facet_wrap(~ term, nrow = 1) +
+  scale_colour_manual(values = lifeform_colors) +
+  labs(x = NULL,
+       y = "Range contrast (log odds ratio)\n97.5% vs. 2.5% quantile of species range") +
+  theme_classic() +
+  theme(legend.position = "none")
+
+p_rc
 ```
 
