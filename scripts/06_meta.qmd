@@ -648,3 +648,46 @@ p_rc <- ggplot() +
 p_rc
 ```
 
+# Meta Regression Average marginal effect with marginaleffects Package
+```{r}
+library(marginaleffects)
+ame <- lapply(names(mods_mgcv), function(sp) {
+  dat_sp <- gam_data_scale %>% filter(species == sp)
+  mod    <- set_modeldata(mods_mgcv[[sp]], dat_sp)
+
+  avg_slopes(mod, type = "link") %>%
+    as.data.frame() %>%
+    mutate(species = sp)
+}) %>%
+  bind_rows() %>%
+  left_join(sp.life, by = "species") 
+
+terms <- unique(ame$term)
+
+fits <- lapply(setNames(terms, terms), function(tm) {
+  rma(yi = estimate, sei = std.error,
+      data = filter(ame, term == tm),
+      mods = ~ lifeform, 
+      method = "REML",
+      test = "knha")
+})
+summary(fits$dbhmax_s)
+```
+```{r}
+summary(fits$soil_s)
+```
+
+```{r}
+summary(fits$overba10_s)
+```
+
+```{r}
+summary(fits$angle10_s)
+```
+
+```{r}
+ggplot(ame, aes(x = lifeform, y = estimate)) +
+  geom_point(position = position_jitter(width = 0.1)) +
+  facet_wrap(~ term, scales = "free_y")
+```
+
