@@ -60,7 +60,7 @@ gam_data <- serc_complete %>%
           multi= as.numeric(multi),
           lifeform = factor(lifeform, levels = c("tree", "shrub")),
           species = factor(sp)) %>%
-  select(treeID, species, gx, gy, dbh, nostems, multi, lifeform, dbh_max, log_dbh, log_dbh_max, all_angle_sum10, all_angle_sum15, all_angle_sum20, over_ba10, over_ba15, over_ba20, soil.moist)
+  select(treeID, species, gx, gy, dbh, nostems, multi, lifeform, dbh_max, log_dbh, log_dbh_max, all_angle_sum10, over_ba10, soil.moist)
 ```
 
 ## Variable Scaling
@@ -75,16 +75,12 @@ gam_data_scale <- gam_data %>%
     log_dbh_s  = as.numeric(scale(log_dbh)),
     log_dbh_max_s  = as.numeric(scale(log_dbh_max)),
     angle10_s  = as.numeric(scale(all_angle_sum10)),
-    angle15_s  = as.numeric(scale(all_angle_sum15)),
-    angle20_s  = as.numeric(scale(all_angle_sum20)),
     overba10_s = as.numeric(scale(over_ba10)),
-    overba15_s = as.numeric(scale(over_ba15)),
-    overba20_s = as.numeric(scale(over_ba20)),
     soil_s     = as.numeric(scale(soil.moist))
   )
 ```
 
-# GAM Models 
+# GAM Models
 
 ## Model with dbh_max
 
@@ -386,6 +382,7 @@ for (i in seq_along(sp_list)){
 ```
 
 ## Checking Spatial Autocorrelation
+
 ```{r}
 set.seed(42)
 spatTests <- list()
@@ -407,7 +404,9 @@ for (i in seq_along(sp_list)) {
   mtext(sp_list[i], side = 3, line = 0.3, font = 2)
 }
 ```
+
 Creating table with Moran's I
+
 ```{r}
 moran_table <- map_dfr(sp_list, function(sp) {
   test <- spatTests[[sp]]
@@ -422,7 +421,9 @@ moran_table <- map_dfr(sp_list, function(sp) {
   )
 }) 
 ```
+
 ## Save final models (after diagnostics)
+
 ```{r}
 saveRDS(mods_mgcv, here("output", "models", "mods_mgcv.rds"))
 saveRDS(gam_data_scale, here("data", "clean", "gam_data_scale.rds"))
