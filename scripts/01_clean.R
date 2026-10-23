@@ -52,6 +52,10 @@ stem$date <- as.Date(stem$date)
 # DBH in mm, not cm
 stem$dbh <- stem$dbh * 10
 
+# Exclude stems with DBH < 10 mm (census threshold of the ForestGEO protocol)
+# and stems with missing DBH (n = 1)
+stem <- stem %>% filter(dbh >= 10)
+
 # calculate ba
 stem$ba <- pi * ((stem$dbh / 1000) / 2)^2
 
@@ -78,7 +82,7 @@ tree <- stem %>%
     gy      = first(gy[!is.na(gy)]),
     ba      = sum(ba, na.rm = TRUE),
     nostems = sum(status == "A", na.rm = TRUE),
-    status  = ifelse(any(status == "A"), "A", "D"),  # treestat ersetzt
+    status  = ifelse(any(status == "A"), "A", "D"),  
     date    = first(date[!is.na(date)]),
     .groups = "drop"
   ) %>%
