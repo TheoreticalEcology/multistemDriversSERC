@@ -369,7 +369,7 @@ p_species <- ggplot(add_lab(dat), aes(nostems, ba * 1e4)) +
   theme(strip.text = element_text(face = "italic"),
         panel.background = element_rect(colour = "black"))
 p_species
-ggsave(here("figures", "nstems_ba_species_panles.png"), p_species,
+ggsave(here("figures", "nstems_ba_species_panels.png"), p_species,
        width = 9, height = 7, dpi = 300)
 ```
 
