@@ -7,6 +7,7 @@ editor: visual
 ---
 
 # Setup
+
 ```{r}
 library(tidyverse)
 library(here)
@@ -29,8 +30,8 @@ sp.life <- gam_data_scale %>%
   mutate(species = as.character(species), lifeform = as.character(lifeform))
 ```
 
-
 # Meta Regression Average marginal effect with marginaleffects Package
+
 ```{r}
 ame <- lapply(names(mods_mgcv), function(sp) {
   dat_sp <- gam_data_scale %>% filter(species == sp)
@@ -54,6 +55,7 @@ fits <- lapply(setNames(terms, terms), function(tm) {
 })
 summary(fits$dbhmax_s)
 ```
+
 ```{r}
 summary(fits$soil_s)
 ```
@@ -71,4 +73,3 @@ ggplot(ame, aes(x = lifeform, y = estimate)) +
   geom_point(position = position_jitter(width = 0.1)) +
   facet_wrap(~ term, scales = "free_y")
 ```
-
