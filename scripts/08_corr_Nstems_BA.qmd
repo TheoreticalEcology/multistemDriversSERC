@@ -221,6 +221,11 @@ meta_tab12 %>%
   print(width = Inf)
 ```
 
+```{r}
+write_csv(slopes12,   here("output", "tables", "b12_slopes.csv"))
+write_csv(meta_tab12, here("output", "tables", "b12_meta.csv"))
+```
+
 ```{r b12-mixed}
 mm12 <- lmer(log_ba ~ log_n * lifeform + (log_n | sp), data = dat12)
 summary(mm12)

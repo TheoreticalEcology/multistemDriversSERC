@@ -39,6 +39,8 @@ maxsize <-  serc_analysis %>% filter(sp %in% sps) %>% group_by(sp) %>%
 
 data <- propMS %>% left_join(maxsize, "sp")
 
+write_csv(data,     here("output", "tables", "propMS_size_species.csv"))
+
 ggplot(data, aes(x=max.dbh, y=propMS, size=n.tot))+
   geom_point()
 
@@ -80,6 +82,7 @@ plot(ggpredict(m1log, terms=c("max.dbh[all]")), show_data = T)
 
 pred1log <- ggpredict(m1log, terms=c("max.dbh[all]")) %>% as.data.frame()
 
+write_csv(pred1log, here("output", "tables", "propMS_size_pred.csv"))
 
 #PLOT
 # adding species names
@@ -100,8 +103,8 @@ sp_info
 data <- left_join(data, sp_info, by="sp") %>%
   mutate(highlight = !is.na(species),
          lab_hjust = ifelse(sp %in% c("LITU", "FAGR", "FRPE"), 0.9, 0.5))
-data$sp2 <- NA
-data$sp2[data$sp %in% sps2] <- "in"
+#data$sp2 <- NA
+#data$sp2[data$sp %in% sps2] <- "in"
 
 ggplot(data, aes(x=max.dbh, y=propMS))+
   geom_point(aes(size=n.tot))+
