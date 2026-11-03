@@ -1,5 +1,233 @@
 ---
-title: "07_figures"
+title: "Figures - SERC Multistem"
+author: "Oscar Trautner"
+date: today
 format: html
+editor: visual
+execute:
+  message: false
+  warning: false
 ---
 
+# Setup
+
+```{r setup}
+library(here)
+library(tidyverse)
+library(patchwork)
+library(ggrepel)
+
+load(here("data", "clean", "serc_analysis.Rdata"))
+```
+
+Shared settings for all figures.
+
+```{r settings}
+lf_cols <- c(shrub = "darkgreen", tree = "purple")
+
+base_size <- 9    # font size (pt) of all panels
+text_size <- 2.5  # size of text inside the panels (mm, ~7 pt)
+```
+
+# Figure 1: Species overview
+
+(A) Distribution of stem numbers per species: 29 species with \>= 20 individuals, lianas excluded, sorted by the proportion of multi-stemmed individuals. (B) Scaling exponent b12 (total basal area, 1 vs 2 stems): 11 species and pooled estimates per life form. (C) Proportion of multi-stemmed individuals vs. species maximum size: 29 species, the 10 GAM species coloured by life form.
+
+Inputs: `05_propMS_size.R` (species table, model predictions) and `08_corr_Nstems_BA.qmd` (b12 slopes, meta-analysis).
+
+```{r fig1-data}
+propMS_sp   <- read_csv(here("output", "tables", "propMS_size_species.csv"))
+propMS_pred <- read_csv(here("output", "tables", "propMS_size_pred.csv"))
+slopes12    <- read_csv(here("output", "tables", "b12_slopes.csv"))
+meta12      <- read_csv(here("output", "tables", "b12_meta.csv"))
+
+
+sp_overview <- serc_analysis %>%
+  group_by(sp, speciesname, lifeform) %>%
+  summarise(n_tot    = n(),
+            n_single = sum(nostems == 1),
+            n_multi  = sum(nostems > 1),
+            .groups  = "drop") %>%
+  mutate(prop_multi = n_multi / n_tot)
+
+# Every species must have exactly one row (otherwise lifeform differs within a species)
+stopifnot(!any(duplicated(sp_overview$sp)))
+
+# Life form must be set for all species shown
+stopifnot(!any(is.na(sp_overview$lifeform[sp_overview$n_tot >= 20])))
+
+# GAM species: >= 15 single- and >= 15 multi-stemmed individuals
+gam_sp <- sp_overview %>%
+  filter(n_single >= 15, n_multi >= 15) %>%
+  pull(sp)
+stopifnot(length(gam_sp) == 10)
+```
+
+## (A) Stem number distribution
+
+```{r fig1-panel-a}
+#| fig-width: 4
+#| fig-height: 6.5
+
+# "1" = NA: single-stemmed individuals count in the denominator but are not drawn
+stem_cols <- c("1" = NA, "2" = "#BDD7E7", "3" = "#6BAED6",
+               "4" = "#3182BD", "5+" = "#08519C")
+
+sp_A <- sp_overview %>%
+  filter(n_tot >= 20, lifeform %in% c("shrub", "tree")) %>%
+  arrange(prop_multi) %>%   # first level is drawn at the bottom -> highest proportion on top
+  mutate(label = if_else(sp %in% gam_sp,
+                         paste0(speciesname, "*"),   # asterisk marks GAM species
+                         speciesname),
+         label = factor(label, levels = label))
+stopifnot(nrow(sp_A) == 29)
+
+
+plot_dat_A <- serc_analysis %>%
+  filter(sp %in% sp_A$sp) %>%
+  mutate(nostems_grp = if_else(nostems > 4, "5+", as.character(nostems)),
+         nostems_grp = factor(nostems_grp, levels = c("1", "2", "3", "4", "5+"))) %>%
+  left_join(select(sp_A, sp, label), by = "sp")
+
+p_A <- ggplot(plot_dat_A, aes(y = label, fill = nostems_grp)) +
+  geom_bar(position = "fill", width = 0.8) +
+  # life form strip left of the bars
+  geom_point(data = sp_A, aes(x = -0.035, y = label, colour = lifeform),
+             shape = 15, size = 2, inherit.aes = FALSE) +
+
+  geom_text(data = sp_A, aes(x = prop_multi + 0.015, y = label,
+                             label = paste0("n = ", n_tot)),
+            hjust = 0, size = text_size, colour = "grey30", inherit.aes = FALSE) +
+  scale_fill_manual(values = stem_cols, breaks = c("2", "3", "4", "5+"),
+                    na.value = NA, name = "Number of stems") +
+  scale_colour_manual(values = lf_cols, name = "Life form") +
+  scale_x_continuous(labels = scales::percent_format(),
+                     breaks = seq(0, 1, 0.25),
+                     limits = c(-0.06, 1), expand = c(0, 0)) +
+  labs(x = "Proportion of individuals", y = NULL) +
+  theme_classic(base_size = base_size) +
+  theme(axis.text.y = element_text(face = "italic"),
+        axis.ticks.y = element_blank(),
+        legend.position = "inside",
+        legend.position.inside = c(0.98, 0.02),
+        legend.justification = c(1, 0),
+        legend.box.just = "right",
+        legend.key.size = unit(3.5, "mm"),
+        plot.margin = margin(5.5, 12, 5.5, 5.5))   # room for the "100%" label
+p_A
+```
+
+## (B) Scaling exponent b12
+
+```{r fig1-panel-b}
+#| fig-width: 4
+#| fig-height: 3.5
+
+# Species estimates: estimate +/- 1.96 robust SE
+forest_sp <- slopes12 %>%
+  filter(!is.na(b)) %>%
+  left_join(select(sp_overview, sp, prop_multi), by = "sp") %>%
+  mutate(lab  = if_else(grepl(" sp\\.$", speciesname),
+                        speciesname,
+                        sub("^(\\w)\\w* ", "\\1. ", speciesname)),  # "Acer rubrum" -> "A. rubrum"
+         lwr  = b - 1.96 * se,
+         upr  = b + 1.96 * se,
+         type = "species")
+stopifnot(nrow(forest_sp) == 11)
+
+# Pooled estimates: random-effects meta-analysis (Knapp-Hartung 95% CI)
+forest_pooled <- meta12 %>%
+  mutate(lab  = paste0("Pooled ", lifeform, "s"),
+         type = "pooled")
+
+# Same order as in (A): highest multi-stemmed proportion on top, pooled rows at the bottom
+lab_levels <- forest_sp %>% arrange(prop_multi) %>% pull(lab)
+
+forest12 <- bind_rows(forest_sp, forest_pooled) %>%
+  mutate(lab = factor(lab, levels = c("Pooled trees", "Pooled shrubs", lab_levels)))
+
+p_B <- ggplot(forest12, aes(b, lab, colour = lifeform)) +
+  annotate("rect", xmin = -Inf, xmax = Inf, ymin = -Inf, ymax = 2.5,
+           fill = "grey92") +
+  scale_y_discrete() +   # needed because annotate() comes first (numeric y)
+  geom_vline(xintercept = 0, colour = "grey50") +
+  geom_vline(xintercept = 1, linetype = "dashed", colour = "grey50") +
+  geom_hline(yintercept = 2.5, colour = "black", linewidth = 0.4) +
+  geom_errorbar(aes(xmin = lwr, xmax = upr), width = 0, orientation = "y") +
+  geom_point(aes(shape = type, size = type)) +
+  scale_shape_manual(values = c(species = 16, pooled = 18), guide = "none") +
+  scale_size_manual(values = c(species = 1.6, pooled = 3), guide = "none") +
+  scale_colour_manual(values = lf_cols, guide = "none") +  # legend is shown in (A)
+  scale_x_continuous(sec.axis = sec_axis(~ 2^., name = "Ratio of total BA: 2 vs 1 stem",
+                                         breaks = c(0.5, 1, 2, 3))) +
+  labs(x = expression("Scaling exponent " * b[12] * "  (1 vs 2 stems)"), y = NULL) +
+  theme_classic(base_size = base_size) +
+  theme(axis.text.y = element_text(face = "italic"),
+        panel.border = element_rect(colour = "black", fill = NA))
+p_B
+```
+
+## (C) Proportion multi-stemmed vs. maximum size
+
+Species maximum size: mean basal-area-equivalent DBH of the six largest individuals.
+
+```{r fig1-panel-c}
+#| fig-width: 4
+#| fig-height: 3.5
+
+dat_C <- propMS_sp %>%
+  left_join(select(sp_overview, sp, speciesname, lifeform), by = "sp") %>%
+  mutate(highlight = sp %in% gam_sp,
+         fill_grp  = if_else(highlight, lifeform, "other"),
+         lab_hjust = if_else(sp %in% c("LITU", "FAGR", "FRPE"), 0.9, 0.5))
+
+p_C <- ggplot(dat_C, aes(max.dbh, propMS)) +
+  geom_ribbon(data = propMS_pred,
+              aes(x = x, ymin = conf.low * 100, ymax = conf.high * 100),
+              fill = "grey80", inherit.aes = FALSE) +
+  geom_line(data = propMS_pred, aes(x = x, y = predicted * 100)) +
+  geom_point(aes(size = n.tot, fill = fill_grp), shape = 21, stroke = 0.3) +
+  geom_text_repel(data = filter(dat_C, highlight, lifeform == "shrub"),
+                  aes(label = speciesname),
+                  nudge_x = 100, hjust = 0, direction = "y", box.padding = 0.3,
+                  fontface = "italic", size = text_size, min.segment.length = 0,
+                  segment.colour = "grey50", segment.size = 0.3,
+                  max.overlaps = Inf, seed = 42) +
+  geom_text_repel(data = filter(dat_C, highlight, lifeform == "tree"),
+                  aes(label = speciesname, hjust = lab_hjust),
+                  nudge_y = 18, direction = "y", box.padding = 0.3,
+                  xlim = c(NA, 1700),
+                  fontface = "italic", size = text_size, min.segment.length = 0,
+                  segment.colour = "grey50", segment.size = 0.3,
+                  max.overlaps = Inf, seed = 42) +
+  scale_fill_manual(values = c(lf_cols, other = "grey60"), guide = "none") +
+  scale_size_area(name = "Individuals (n)", max_size = 6,
+                  breaks = c(30, 100, 1000, 3000, 6000)) +
+  labs(x = "Species maximum size (mm)",
+       y = "Multi-stemmed individuals (%)") +
+  theme_classic(base_size = base_size) +
+  theme(panel.border = element_rect(colour = "black", fill = NA),
+        legend.position = "inside",
+        legend.position.inside = c(0.98, 0.98),
+        legend.justification = c(1, 1),
+        legend.key.size = unit(3.5, "mm"))
+p_C
+```
+
+## Combined figure
+
+```{r fig1-combine}
+#| fig-width: 7.5
+#| fig-height: 6.7
+
+fig1 <- (p_A | (p_B / p_C + plot_layout(heights = c(1, 1.2)))) +
+  plot_layout(widths = c(1, 1)) +
+  plot_annotation(tag_levels = "A", tag_prefix = "(", tag_suffix = ")") &
+  theme(plot.tag = element_text(size = base_size + 1, face = "bold"))
+fig1
+
+ggsave(here("figures", "fig1_species_overview.pdf"), fig1,
+       width = 190, height = 170, units = "mm", device = "pdf")
+ggsave(here("figures", "fig1_species_overview.png"), fig1,
+       width = 190, height = 170, units = "mm", dpi = 300)
+```
