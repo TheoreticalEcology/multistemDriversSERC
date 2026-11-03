@@ -472,3 +472,30 @@ p_trees <- preds_mgcv2%>%
 p_combined <- p_shrubs + p_trees + plot_layout(heights = c(0.6,1))
 p_combined
 ```
+
+```{r}
+# mean and SD used for scaling (over all 10 species), to back-transform x
+scale_params <- tibble(
+  variable = c("dbhmax_s", "soil_s", "angle10_s", "overba10_s"),
+  mean = c(mean(gam_data$dbh_max, na.rm = TRUE),
+           mean(gam_data$soil.moist, na.rm = TRUE),
+           mean(gam_data$all_angle_sum10, na.rm = TRUE),
+           mean(gam_data$over_ba10, na.rm = TRUE)),
+  sd   = c(sd(gam_data$dbh_max, na.rm = TRUE),
+           sd(gam_data$soil.moist, na.rm = TRUE),
+           sd(gam_data$all_angle_sum10, na.rm = TRUE),
+           sd(gam_data$over_ba10, na.rm = TRUE)))
+
+# check: back-transformation reproduces the original values
+stopifnot(isTRUE(all.equal(gam_data_scale$dbhmax_s * scale_params$sd[1] + scale_params$mean[1],
+                           gam_data$dbh_max)))
+
+preds_out <- preds_mgcv2 %>%
+  left_join(scale_params, by = "variable") %>%
+  mutate(x_orig = x * sd + mean) %>%
+  select(-mean, -sd)
+
+write_csv(preds_out,      here("output", "tables", "gam_preds.csv"))
+write_csv(edf.table_mgcv, here("output", "tables", "gam_smooth_terms.csv"))
+```
+

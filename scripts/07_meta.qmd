@@ -69,6 +69,42 @@ summary(fits$angle10_s)
 ```
 
 ```{r}
+# pooled AME per life form (no intercept -> one estimate per life form)
+ame_pooled <- data.frame()
+
+for (tm in terms) {
+  fit_lf <- rma(yi = estimate, sei = std.error,
+                data = filter(ame, term == tm),
+                mods = ~ lifeform - 1,
+                method = "REML", test = "knha")
+  tab <- data.frame(term      = tm,
+                    lifeform  = sub("lifeform", "", rownames(fit_lf$beta)),
+                    estimate  = fit_lf$beta[, 1],
+                    conf.low  = fit_lf$ci.lb,
+                    conf.high = fit_lf$ci.ub,
+                    p.value   = fit_lf$pval)
+  ame_pooled <- rbind(ame_pooled, tab)
+}
+rownames(ame_pooled) <- NULL
+
+# difference tree - shrub (from the models with intercept, reference = shrub)
+ame_diff <- data.frame()
+
+for (tm in terms) {
+  tab <- data.frame(term            = tm,
+                    diff_tree_shrub = fits[[tm]]$beta[2, 1],
+                    conf.low        = fits[[tm]]$ci.lb[2],
+                    conf.high       = fits[[tm]]$ci.ub[2],
+                    p.value         = fits[[tm]]$pval[2])
+  ame_diff <- rbind(ame_diff, tab)
+}
+
+write_csv(ame,        here("output", "tables", "ame_species.csv"))
+write_csv(ame_pooled, here("output", "tables", "ame_pooled.csv"))
+write_csv(ame_diff,   here("output", "tables", "ame_lifeform_diff.csv"))
+```
+
+```{r}
 ggplot(ame, aes(x = lifeform, y = estimate)) +
   geom_point(position = position_jitter(width = 0.1)) +
   facet_wrap(~ term, scales = "free_y")
