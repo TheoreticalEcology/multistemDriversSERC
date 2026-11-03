@@ -33,6 +33,19 @@ tree_alive %>%
   count(sp, sort = TRUE)
 # 6 species have no lifeform in TRY data (CATO6, VITIS, LIGUS2, SANIC4, VACCI, CARYA)
 
+# 6 species have no growth form in species_traits -> classified by us
+tree_alive <- tree_alive %>%
+  mutate(lifeform = case_when(
+    !is.na(lifeform) ~ lifeform,
+    sp == "CATO6"  ~ "tree",    # Carya tomentosa
+    sp == "CARYA"  ~ "tree",    # Carya sp.
+    sp == "VITIS"  ~ "liana",   # Vitis spp.
+    sp == "LIGUS2" ~ "shrub",   # Ligustrum sp.
+    sp == "SANIC4" ~ "shrub",   # Sambucus nigra spp. canadensis
+    sp == "VACCI"  ~ "shrub"))  # Vaccinium spp.
+
+# every individual must now have a life form
+stopifnot(!any(is.na(tree_alive$lifeform)))
 
 # Adding dbh of the largest stem
 max_dbh <- stem %>%
