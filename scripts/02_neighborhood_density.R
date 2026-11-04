@@ -25,7 +25,7 @@ mapping <- c1 %>%
 dbh_data <- c1 %>%
   transmute(
     tree_id = as.character(treeID),
-    dbh     = as.numeric(dbh)
+    dbh     = as.numeric(dbh)/10 # mm -> cm: forestexplorR expects DBH in cm (Graham et al. 2022)
   )
 
 
