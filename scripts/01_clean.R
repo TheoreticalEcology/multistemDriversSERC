@@ -69,6 +69,48 @@ stem <- stem %>% mutate(stemID = as.character(stemID),
 # unidentified species to NA
 stem$sp[stem$sp %in% c("UNKN", "UNK3")] <- NA
 
+# Life form 
+# life forms from species_traits (TRY, most common classification)
+
+species_traits <- read.csv(here("data", "raw", "species_traits.csv"))
+
+sp_lifeform <- species_traits %>%
+  select(sp = spcode, lifeform = growth.form) %>%   
+  distinct()
+
+stopifnot(!any(duplicated(sp_lifeform$sp)))
+
+stem <- stem %>% left_join(sp_lifeform, by = "sp")
+
+# 7 species have no growth form in species_traits -> classified by us
+stem <- stem %>%
+  mutate(lifeform = case_when(
+    !is.na(lifeform) ~ lifeform,
+    sp == "CATO6"  ~ "tree",    # Carya tomentosa
+    sp == "CARYA"  ~ "tree",    # Carya sp.
+    sp == "VITIS"  ~ "liana",   # Vitis spp.
+    sp == "LIGUS2" ~ "shrub",   # Ligustrum sp.
+    sp == "SANIC4" ~ "shrub",   # Sambucus nigra spp. canadensis
+    sp == "VACCI"  ~ "shrub",   # Vaccinium spp.
+    sp == "QUERC"  ~ "tree"))   # Quercus spp. (only dead stems in census1)
+
+table(stem$lifeform, useNA = "always")
+
+# check: every identified species has a life form
+stopifnot(!any(is.na(stem$lifeform[!is.na(stem$sp)])))
+
+# check by eye: which species are lianas?
+stem %>% filter(lifeform == "liana") %>% distinct(sp)
+
+
+# number of stems / individuals removed (for Methods)
+sum(stem$lifeform == "liana", na.rm = TRUE)                 # liana stems
+n_distinct(stem$treeID[stem$lifeform %in% "liana"])         # liana individuals
+sum(is.na(stem$sp))                                         # unidentified stems
+n_distinct(stem$treeID[is.na(stem$sp)])                     # unidentified individuals
+
+# Exclude lianas and individuals not identified to species (see Methods)
+stem <- stem %>% filter(!is.na(sp), lifeform != "liana")
 
 # tree data 
 # generated out of stem
@@ -78,6 +120,7 @@ tree <- stem %>%
   group_by(treeID, quadrat) %>%
   summarise(
     sp      = first(sp),
+    lifeform = first(lifeform),
     gx      = first(gx[!is.na(gx)]),
     gy      = first(gy[!is.na(gy)]),
     ba      = sum(ba, na.rm = TRUE),
@@ -88,7 +131,7 @@ tree <- stem %>%
   ) %>%
   mutate(ba  = replace(ba, ba == 0, NA),
          dbh = 2000 * sqrt(ba / pi)) %>%
-  select(treeID, sp, quadrat, gx, gy, dbh, ba, nostems, status, date) %>%
+  select(treeID, sp, lifeform, quadrat, gx, gy, dbh, ba, nostems, status, date) %>%
   as.data.frame()
 
 # saving data
