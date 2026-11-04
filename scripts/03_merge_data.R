@@ -22,30 +22,15 @@ tree_alive <- tree %>%
 tree_alive <- tree_alive %>%
   mutate(architecture = if_else(nostems == 1, "single", "multi"))
 
-# adding life_form
+# adding species name
 tree_alive <- tree_alive %>%
-  left_join(species_traits %>% select(spcode, speciesname, growth.form),
-            by = c("sp" = "spcode")) %>%
-  rename(lifeform = growth.form)
+  left_join(species_traits %>% select(spcode, speciesname),
+            by = c("sp" = "spcode")) 
 
-tree_alive %>%
-  filter(is.na(lifeform)) %>%
-  count(sp, sort = TRUE)
-# 6 species have no lifeform in TRY data (CATO6, VITIS, LIGUS2, SANIC4, VACCI, CARYA)
-
-# 6 species have no growth form in species_traits -> classified by us
-tree_alive <- tree_alive %>%
-  mutate(lifeform = case_when(
-    !is.na(lifeform) ~ lifeform,
-    sp == "CATO6"  ~ "tree",    # Carya tomentosa
-    sp == "CARYA"  ~ "tree",    # Carya sp.
-    sp == "VITIS"  ~ "liana",   # Vitis spp.
-    sp == "LIGUS2" ~ "shrub",   # Ligustrum sp.
-    sp == "SANIC4" ~ "shrub",   # Sambucus nigra spp. canadensis
-    sp == "VACCI"  ~ "shrub"))  # Vaccinium spp.
-
-# every individual must now have a life form
+# every individual must now have a life form and a species name, no lianas
 stopifnot(!any(is.na(tree_alive$lifeform)))
+stopifnot(!any(is.na(tree_alive$speciesname)))
+stopifnot(!any(tree_alive$lifeform == "liana"))
 
 # Adding dbh of the largest stem
 max_dbh <- stem %>%
@@ -75,6 +60,9 @@ serc_analysis <- tree_alive %>%
   left_join(soil_moisture %>% select(QUADNAME, Mean),
             by = join_by(quadrat == QUADNAME)) %>%
   rename(soil.moist = Mean)
+
+# check: one row per individual (no duplicates created by the joins)
+stopifnot(!any(duplicated(serc_analysis$treeID)))
 
 # saving data
 save(serc_analysis, file = here("data", "clean", "serc_analysis.Rdata"))
