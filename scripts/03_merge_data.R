@@ -11,7 +11,7 @@ library(here)
 load(here("data", "clean", "serc_tree.Rdata"))
 load(here("data", "clean", "serc_stem.Rdata"))
 load(here("data", "clean", "neighborhood_census1.Rdata"))
-soil_moisture <-  read.csv(here("data", "raw", "soil_moisture_coords_2011.csv"))
+load(here("data", "clean", "soil_moisture_kriged.Rdata"))
 species_traits <-  read.csv(here("data", "raw", "species_traits.csv"))
 
 # taking only alive trees with >= 1 stems and with species identification
@@ -55,11 +55,11 @@ neighborhood <- neighborhood %>%
 tree_alive <- tree_alive %>%
   left_join(neighborhood, by = "treeID")
 
-# Adding soil moisture data
+# Adding soil moisture (kriged values at tree locations)
 serc_analysis <- tree_alive %>%
-  left_join(soil_moisture %>% select(QUADNAME, Mean),
-            by = join_by(quadrat == QUADNAME)) %>%
-  rename(soil.moist = Mean)
+  left_join(soil_kriged %>% select(treeID, soil.moist), by = "treeID")
+
+stopifnot(!any(is.na(serc_analysis$soil.moist)))
 
 # check: one row per individual (no duplicates created by the joins)
 stopifnot(!any(duplicated(serc_analysis$treeID)))
