@@ -498,4 +498,3 @@ preds_out <- preds_mgcv2 %>%
 write_csv(preds_out,      here("output", "tables", "gam_preds.csv"))
 write_csv(edf.table_mgcv, here("output", "tables", "gam_smooth_terms.csv"))
 ```
-

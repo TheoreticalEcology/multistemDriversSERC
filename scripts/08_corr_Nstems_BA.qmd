@@ -30,8 +30,6 @@ sps <- c("ILVE", "LIBE3", "LIGUS2", "ROMU", "VIPR",
 dat <- serc_analysis %>%
   filter(sp %in% sps) %>%
   mutate(
-    # Ligustrum has no growth form in TRY; classified as shrub by us
-    lifeform = if_else(sp == "LIGUS2", "shrub", lifeform),
     log_ba   = log(ba),
     log_n    = log(nostems)
   )
@@ -45,8 +43,7 @@ sp_levels  <- dat %>% distinct(speciesname, lifeform) %>%
 
 ## Descriptive
 
-Number of individuals per species, number and proportion of multi-stemmed
-individuals, and maximum number of stems.
+Number of individuals per species, number and proportion of multi-stemmed individuals, and maximum number of stems.
 
 ```{r descriptive}
 dat %>%
@@ -61,12 +58,7 @@ dat %>%
 
 ## Q1. Number of stems and size
 
-Are individuals with more stems larger? Spearman rank correlation between the
-number of stems and size (total basal area; DBH of the largest stem), for all
-individuals and for multi-stemmed individuals only (this removes the contrast
-single- vs multi-stemmed). Bootstrap percentile 95% CI; p-values adjusted
-(Benjamini-Hochberg) across species within each combination of individuals set
-and size measure.
+Are individuals with more stems larger? Spearman rank correlation between the number of stems and size (total basal area; DBH of the largest stem), for all individuals and for multi-stemmed individuals only (this removes the contrast single- vs multi-stemmed). Bootstrap percentile 95% CI; p-values adjusted (Benjamini-Hochberg) across species within each combination of individuals set and size measure.
 
 ```{r spearman}
 cor_dat <- bind_rows(all   = dat,
@@ -132,11 +124,7 @@ ggsave(here("figures", "nstems_ba_spearman_rho.png"), p_cor,
 
 ## Functions for the scaling exponent
 
-`fit_slope()`: OLS on the log-log scale for one species, HC3 robust SEs
-(residual variance differs between groups of individuals with different stem
-numbers); `p0` tests b = 0, `p1` tests b = 1. `fit_meta()`: random-effects
-meta-analysis of the species slopes with life form as moderator
-(Knapp-Hartung, because the number of species is small).
+`fit_slope()`: OLS on the log-log scale for one species, HC3 robust SEs (residual variance differs between groups of individuals with different stem numbers); `p0` tests b = 0, `p1` tests b = 1. `fit_meta()`: random-effects meta-analysis of the species slopes with life form as moderator (Knapp-Hartung, because the number of species is small).
 
 ```{r functions}
 fit_slope <- function(df, resp) {
@@ -185,14 +173,7 @@ meta_table <- \(meta) meta %>%
 
 ## Q2. Scaling exponent b12: 1 vs 2 stems
 
-By how much does total basal area (BA) differ between 2- and 1-stemmed
-individuals, and does this differ between shrubs and trees? Per species, slope
-b12 of log(total BA) on log(number of stems), restricted to individuals with 1
-or 2 stems (the range common to all species). b12 = 1: a 2-stemmed individual
-has twice the BA of a 1-stemmed one; 2^b12 is the ratio of geometric mean BA
-(2 vs 1 stem). Because total BA is the sum of all stems, a positive slope is
-partly mechanical; slopes are therefore tested against b = 1 (additive
-expectation) and b = 0.
+By how much does total basal area (BA) differ between 2- and 1-stemmed individuals, and does this differ between shrubs and trees? Per species, slope b12 of log(total BA) on log(number of stems), restricted to individuals with 1 or 2 stems (the range common to all species). b12 = 1: a 2-stemmed individual has twice the BA of a 1-stemmed one; 2\^b12 is the ratio of geometric mean BA (2 vs 1 stem). Because total BA is the sum of all stems, a positive slope is partly mechanical; slopes are therefore tested against b = 1 (additive expectation) and b = 0.
 
 ```{r b12-n}
 dat12 <- filter(dat, nostems <= 2)
@@ -267,10 +248,7 @@ ggsave(here("figures", "nstems_ba_b12.png"), p_meta12,
 
 ## Supplement: number of stems as a continuous variable
 
-Same model as in Q2, but with all individuals and the number of stems as a
-continuous variable: log(total BA) = a + b * log(number of stems). In trees,
-most individuals have 1 or 2 stems, whereas in shrubs stem numbers reach up to
-22, so b summarises different ranges of stem numbers in the two life forms.
+Same model as in Q2, but with all individuals and the number of stems as a continuous variable: log(total BA) = a + b \* log(number of stems). In trees, most individuals have 1 or 2 stems, whereas in shrubs stem numbers reach up to 22, so b summarises different ranges of stem numbers in the two life forms.
 
 ```{r cont-slopes}
 slopes_all <- species_slopes(dat, "all")
@@ -381,5 +359,3 @@ ggsave(here("figures", "nstems_ba_species_panels.png"), p_species,
 ```{r session}
 sessionInfo()
 ```
-
-
