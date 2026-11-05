@@ -1,0 +1,108 @@
+# Kriging of soil moisture to tree locations
+# Oscar Trautner
+# November 2026
+
+# Soil moisture was measured at one point per 10 x 10 m quadrat
+# (mean of the readings at this point). Values are interpolated with ordinary
+# kriging using a local neighbourhood (25 nearest measurement points) and
+# predicted at the location of each living tree. A grid is predicted
+# additionally for the map (Fig. 1).
+
+# Packages
+library(dplyr)
+library(here)
+library(sf)
+library(gstat)
+
+# loading data
+load(here("data", "clean", "serc_tree.Rdata"))
+soil_moisture <- read.csv(here("data", "raw", "soil_moisture_coords_2011.csv"))
+
+summary(soil_moisture$Mean)
+
+# Soil moisture points 
+
+# one point per quadrat, located at the documented measurement point (XP, YP):
+# usually 1 m from the quadrat corner, 4 points relocated ~2 m because of the road
+# quadrats without value (NA) are removed; trees there get kriged values;
+# 100 % values (standing water) are kept
+sm <- soil_moisture %>%
+  filter(!is.na(Mean)) %>%
+  transmute(QUADNAME,
+            x  = XP,
+            y  = YP,
+            sm = Mean)
+
+nrow(soil_moisture) - nrow(sm)      # quadrats without value (for Methods)
+
+# check: no two measurement points at the same location (kriging would fail)
+stopifnot(!any(duplicated(sm[, c("x", "y")])))
+
+sm_sf <- st_as_sf(sm, coords = c("x", "y"))   # plot coordinates in m, no CRS needed
+
+hist(sm$sm)
+
+
+# Empirical variogram 
+
+# fitted up to 100 m only: local kriging uses only nearby points,
+# so only the short-distance part of the variogram is needed
+v <- variogram(sm ~ 1, data = sm_sf, cutoff = 100, width = 10)
+plot(v)
+
+
+# Variogram model 
+
+vm <- fit.variogram(v, vgm(c("Exp", "Sph")))
+vm   # nugget, partial sill, range parameter (Exp: practical range ~ 3 x range) (for Methods)
+plot(v, vm)
+
+
+# Cross-validation (leave-one-out) 
+
+cv <- krige.cv(sm ~ 1, sm_sf, model = vm, nmax = 25)
+
+sqrt(mean(cv$residual^2))            # RMSE of kriging (for Methods)
+sd(sm$sm)                            # for comparison: error of predicting the mean everywhere
+
+# benchmark: predicting each point by the nearest measurement (no kriging)
+cv_nn <- krige.cv(sm ~ 1, sm_sf, nmax = 1)
+sqrt(mean(cv_nn$residual^2))         # RMSE nearest measurement (for Methods)
+
+# Prediction at tree locations 
+
+# same selection as in the merge script
+trees_alive <- tree %>%
+  filter(status == "A", nostems >= 1, !is.na(sp))
+
+trees_sf <- st_as_sf(trees_alive, coords = c("gx", "gy"))
+
+pred_trees <- krige(sm ~ 1, sm_sf, newdata = trees_sf, model = vm, nmax = 25)
+
+# krige() keeps the order of newdata -> add treeID
+soil_kriged <- data.frame(treeID     = trees_alive$treeID,
+                          soil.moist = pred_trees$var1.pred,
+                          soil.var   = pred_trees$var1.var)
+
+# checks
+stopifnot(nrow(soil_kriged) == nrow(trees_alive))
+stopifnot(!any(is.na(soil_kriged$soil.moist)))
+summary(soil_kriged$soil.moist)      
+
+
+# Prediction on a grid (for the map) 
+
+# 2 x 2 m grid over the plot; finer grid possible but slower
+grid <- expand.grid(x = seq(1, 399, by = 2),
+                    y = seq(1, 399, by = 2))
+grid_sf <- st_as_sf(grid, coords = c("x", "y"))
+
+pred_grid <- krige(sm ~ 1, sm_sf, newdata = grid_sf, model = vm, nmax = 25)
+
+soil_grid <- data.frame(x          = grid$x,
+                        y          = grid$y,
+                        soil.moist = pred_grid$var1.pred)
+
+# saving data
+save(soil_kriged, file = here("data", "clean", "soil_moisture_kriged.Rdata"))
+save(soil_grid,   file = here("data", "clean", "soil_moisture_grid.Rdata"))
