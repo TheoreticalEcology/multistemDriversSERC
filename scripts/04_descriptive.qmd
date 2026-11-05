@@ -14,7 +14,7 @@ library(forcats)
 
 load(here("data", "clean", "serc_analysis.Rdata"))
 load(here("data", "clean", "serc_stem.Rdata"))
-soil_moisture <- read.csv(here("data", "raw", "soil_moisture_coords_2011.csv"))
+load(here("data", "clean", "soil_moisture_grid.Rdata"))
 ```
 
 # Community Overview
@@ -204,20 +204,17 @@ fig_stem_rank
 
 ```{r}
 fig_map <- ggplot() +
-  geom_tile(
-    data = soil_moisture,
-    aes(x = XP +5, y = YP +5, fill = Mean),
-    width = 10, height = 10
+  geom_raster(
+    data = soil_grid,
+    aes(x = x, y = y, fill = soil.moist)
   ) +
   scale_fill_gradient(
     low    = "grey100",
     high   = "#08519C",
-    limits = c(7.8, 100),
-    breaks   = c(7.8, 25, 50, 75, 100),
-    labels = c("7.8", "25", "50", "75", "100"),
-    oob    = scales::squish,
+    limits = c(0, 100),
+    breaks = c(0, 25, 50, 75, 100),
     name   = "Soil moisture\n(%VWC)",
-    na.value = "white"
+    oob= scales::squish
   ) +
   geom_point(
     data  = serc_analysis,
@@ -226,15 +223,14 @@ fig_map <- ggplot() +
   ) +
   coord_equal() +
   labs(x = "X (m)", y = "Y (m)") +
-  theme_classic()+
+  theme_classic() +
   theme(
-  axis.text = element_text(size = 11),
-  axis.title = element_text(size = 12),
-  legend.text = element_text(size = 10),
-  legend.title = element_text(size = 11),
-  legend.key.height = unit(1.5, "cm")) +
-  scale_x_continuous(expand = c(0,0)) +
-  scale_y_continuous(expand = c(0,0),
-                     limits = c(0,401))
+    axis.text = element_text(size = 11),
+    axis.title = element_text(size = 12),
+    legend.text = element_text(size = 10),
+    legend.title = element_text(size = 11),
+    legend.key.height = unit(1.5, "cm")) +
+  scale_x_continuous(expand = c(0, 0)) +
+  scale_y_continuous(expand = c(0, 0))
 fig_map
 ```

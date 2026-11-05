@@ -23,21 +23,12 @@ load(here("data", "clean", "serc_analysis.Rdata"))
 
 # Preparation
 
-## Data filtering
-
-Individuals with missing soil moisture values were excluded.
-
-```{r}
-serc_complete <- serc_analysis %>%
-  filter(!is.na(soil.moist))
-```
-
 ## Species Selection
 
 Species with fewer than 15 single-stemmed or 15 multi-stemmed individuals were excluded (pragmatic minimum to allow fitting species-specific models).
 
 ```{r}
-sp_keep <- serc_complete %>%
+sp_keep <- serc_analysis %>%
   group_by(sp) %>%
   summarise(
     N        = n(),
@@ -54,7 +45,7 @@ sp_list <- sp_keep %>% pull(sp)
 ## Building data set
 
 ```{r}
-gam_data <- serc_complete %>%
+gam_data <- serc_analysis %>%
   filter(sp %in% sp_list) %>%
   mutate(multi = if_else(architecture == "multi", 1, 0),
           multi= as.numeric(multi),
@@ -319,8 +310,12 @@ for (i in seq_along(sp_list)) {
 rownames(conc.table) <- NULL
 conc.table |> arrange(desc(worst))
 ```
+#### Checking ROMU 
+```{r}
+round(concurvity(mods_mgcv$ROMU, full = FALSE)$worst, 2)
+```
 
-Maximum concurvity (worst) was 0.61 (moderate) and overlap occurred mainly between light competition (overba) and neighbourhood density (angle). The value is below the commonly used threshold of 0.8. DBH and soil moisture showed little overlap. So no changes to the model were made.
+Maximum concurvity (worst) was 0.74 (R. multiflora, neighbourhood density), mainly due to overlap with soil moisture (pairwise 0.60). The observed and estimated concurvity were considerably lower (0.25 and 0.21). The only significant term in R. multiflora (size) showed little overlap with the other predictors (pairwise ≤ 0.21). Therefore, no changes to the model were made.
 
 ## Checking Residuals
 
