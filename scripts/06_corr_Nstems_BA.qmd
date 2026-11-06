@@ -1,8 +1,10 @@
 ---
-title: "Number of stems and basal area"
+title: "Analysis relating the number of stems and basal area"
+author: "Melina Leite and Oscar Trautner"
 date: today
 format: html
 editor: visual
+embed-resources: true
 execute:
   warning: false
   message: false
@@ -12,6 +14,7 @@ execute:
 
 ```{r setup}
 library(here)
+here::i_am("scripts/05_descriptive_results.qmd")
 library(tidyverse)
 library(confintr)
 library(metafor)
@@ -19,14 +22,24 @@ library(lme4)
 library(lmerTest)
 library(sandwich)
 library(lmtest)
-
-load(here("data", "clean", "serc_analysis.Rdata"))
 ```
 
+
+```{r details}
+lf_cols    <- c(shrub = "darkgreen", tree = "purple")
+short_name <- \(x) if_else(grepl(" sp\\.$", x), x, sub("^(\\w)\\w* ", "\\1. ", x))
+int_breaks <- \(x) { b <- scales::breaks_pretty(4)(x); b[b == round(b)] }
+
+```
+
+# Data
+
+Choosing only the species with at least 20 multi-stemmed individuals.
 ```{r data}
+load(here("data", "clean", "serc_analysis.Rdata"))
+
 sps <- c("ILVE", "LIBE3", "LIGUS2", "ROMU", "VIPR",
          "ACRU", "CACA18", "FAGR", "FRPE", "LIST2", "LITU")
-
 dat <- serc_analysis %>%
   filter(sp %in% sps) %>%
   mutate(
@@ -34,9 +47,6 @@ dat <- serc_analysis %>%
     log_n    = log(nostems)
   )
 
-lf_cols    <- c(shrub = "darkgreen", tree = "purple")
-short_name <- \(x) if_else(grepl(" sp\\.$", x), x, sub("^(\\w)\\w* ", "\\1. ", x))
-int_breaks <- \(x) { b <- scales::breaks_pretty(4)(x); b[b == round(b)] }
 sp_levels  <- dat %>% distinct(speciesname, lifeform) %>%
   arrange(lifeform, speciesname) %>% pull(speciesname) %>% short_name()
 ```
@@ -56,63 +66,74 @@ dat %>%
   arrange(lifeform, desc(prop_multi))
 ```
 
-## Q1. Number of stems and size
+Relationship of individual basal area and number of stems:
+```{r}
+ggplot(dat, aes(x=nostems, y=ba, col=lifeform))+ geom_point(alpha=0.4)+
+  facet_wrap(lifeform~sp, scales="free")+
+  scale_color_manual(values=lf_cols)+
+    theme_classic() +
+  theme(strip.text = element_text(face = "italic"),
+        panel.background = element_rect(colour = "black"))
+```
 
-Are individuals with more stems larger? Spearman rank correlation between the number of stems and size (total basal area; DBH of the largest stem), for all individuals and for multi-stemmed individuals only (this removes the contrast single- vs multi-stemmed). Bootstrap percentile 95% CI; p-values adjusted (Benjamini-Hochberg) across species within each combination of individuals set and size measure.
+We see that for most of the shrub species the aditional stems increase considerably the basal area, while for trees this is not the case. Possible causes:
+- In shrubs, stems are smaller and new stems, even small, bring increment in individual basal area
+- In trees, single-stemmed individuals have a wide ranges of sizes and if additional stems arrive in small trees (ontogenetic hypothesis), this don't add much to the individual basal area.
+
+We perform 2 analysis to investigate more
+
+##  Number of stems and size
+
+Are individuals with more stems larger? 
+
+Spearman rank correlation (Rho) between the number of stems and size (total basal area), (1) for all individuals and (2) for multi-stemmed individuals only. 
+
+Bootstrap percentile 95% CI; p-values adjusted (Benjamini-Hochberg) across species within each combination of individuals set and size measure.
 
 ```{r spearman}
 cor_dat <- bind_rows(all   = dat,
                      multi = filter(dat, nostems > 1),
                      .id = "set") %>%
-  select(set, sp, speciesname, lifeform, nostems, ba, dbh_max) %>%
-  pivot_longer(c(ba, dbh_max), names_to = "size", values_to = "value")
+  select(set, sp, speciesname, lifeform, nostems, ba) 
 
 cors <- cor_dat %>%
-  group_by(set, size, sp, speciesname, lifeform) %>%
+  group_by(set, sp, speciesname, lifeform) %>%
   filter(n_distinct(nostems) > 1) %>%   # drops L. tulipifera in the multi-only set
   summarise(
     n  = n(),
-    # expected warning: some resamples have a single stem number
     ci = list(suppressWarnings(
-      ci_cor(nostems, value, method = "spearman", type = "bootstrap",
+      ci_cor(nostems, ba, method = "spearman", type = "bootstrap",
              boot_type = "perc", R = 4999, seed = 42))),
     p  = suppressWarnings(
-      cor.test(nostems, value, method = "spearman", exact = FALSE)$p.value),
+      cor.test(nostems, ba, method = "spearman", exact = FALSE)$p.value),
     .groups = "drop") %>%
   mutate(rho = map_dbl(ci, "estimate"),
          lwr = map_dbl(ci, \(z) z$interval[1]),
          upr = map_dbl(ci, \(z) z$interval[2])) %>%
   select(-ci) %>%
-  group_by(set, size) %>%
+  group_by(set) %>%
   mutate(p_BH = p.adjust(p, method = "BH")) %>%
   ungroup() %>%
-  arrange(set, size, lifeform, desc(rho))
-```
-
-```{r spearman-table}
-cors %>%
-  mutate(across(c(rho, lwr, upr, p, p_BH), \(x) signif(x, 3))) %>%
-  print(n = Inf)
+  arrange(set, lifeform, desc(rho))
+cors$sig <- ifelse(cors$p_BH<0.05, "P<0.05", "P>0.05")
 ```
 
 ```{r spearman-fig}
 #| fig-width: 8
-#| fig-height: 7
+#| fig-height: 4
 p_cor <- cors %>%
   mutate(lab  = factor(short_name(speciesname), levels = rev(sp_levels)),
          set  = factor(set, c("all", "multi"),
-                       c("All individuals", "Multi-stemmed only")),
-         size = factor(size, c("ba", "dbh_max"),
-                       c("Total basal area", "DBH of largest stem"))) %>%
-  ggplot(aes(rho, lab, colour = lifeform)) +
+                       c("All individuals", "Multi-stemmed only"))) %>%
+  ggplot(aes(x=rho, y=lab, colour = lifeform)) +
   geom_vline(xintercept = 0, colour = "grey50") +
-  geom_errorbarh(aes(xmin = lwr, xmax = upr), height = 0) +
+  geom_errorbarh(aes(xmin = lwr, xmax = upr, y=lab,linetype=sig), width = 0) +
   geom_point(size = 2) +
+  #scale_linetype_ma()+
   scale_colour_manual(values = lf_cols, name = "Life form") +
-  facet_grid(size ~ set) +
-  labs(x = "Spearman's rho with the number of stems (bootstrap 95% CI)",
-       y = NULL,
-       caption = "L. tulipifera, multi-stemmed only: all individuals have 2 stems") +
+  facet_grid( ~ set) +
+  labs(x = "Spearman's rho (bootstrap 95% CI)",
+       y = NULL) +
   theme_classic() +
   theme(axis.text.y = element_text(face = "italic"),
         panel.background = element_rect(colour = "black"),
@@ -122,59 +143,26 @@ ggsave(here("figures", "nstems_ba_spearman_rho.png"), p_cor,
        width = 8, height = 7, dpi = 300)
 ```
 
-## Functions for the scaling exponent
+The correlation is more strongly positive for shrubs, as expected. And most rees decrease in correlation when excluding the single-stemmed individuals (except for A. rubrum).
 
-`fit_slope()`: OLS on the log-log scale for one species, HC3 robust SEs (residual variance differs between groups of individuals with different stem numbers); `p0` tests b = 0, `p1` tests b = 1. `fit_meta()`: random-effects meta-analysis of the species slopes with life form as moderator (Knapp-Hartung, because the number of species is small).
+However, Spearman correlation has limitation and cannot be truly used to compare shrubs and trees because they have very different dbh sizes and number of stems.
 
-```{r functions}
-fit_slope <- function(df, resp) {
-  if (n_distinct(df$log_n) < 2)
-    return(tibble(b = NA_real_, se = NA_real_, df = NA_real_,
-                  p0 = NA_real_, p1 = NA_real_))
-  m  <- lm(reformulate("log_n", resp), data = df)
-  ct <- coeftest(m, vcov. = vcovHC(m, type = "HC3"))
-  b  <- ct["log_n", "Estimate"]; se <- ct["log_n", "Std. Error"]
-  tibble(b = b, se = se, df = m$df.residual,
-         p0 = 2 * pt(-abs(b / se), m$df.residual),        # H0: b = 0
-         p1 = 2 * pt(-abs((b - 1) / se), m$df.residual))  # H0: b = 1
-}
+Therefore, we peform the analysis below comparing how much BA increase with the increase of 1 stem in a individual with 1 stem. 
 
-species_slopes <- function(d, label) {
-  d %>%
-    group_by(sp, speciesname, lifeform) %>%
-    group_modify(\(df, key) fit_slope(df, "log_ba")) %>%
-    ungroup() %>%
-    mutate(set = label, response = "total", fold_2x = 2^b)
-}
 
-meta_lf <- function(s, mods) {
-  rma(yi = b, sei = se, mods = mods, data = filter(s, !is.na(b)),
-      method = "REML", test = "knha")
-}
-
-fit_meta <- \(sl) sl %>%
-  nest(.by = c(set, response)) %>%
-  mutate(pooled = map(data, \(s) meta_lf(s, ~ lifeform - 1)),  # slope per life form
-         diff   = map(data, \(s) meta_lf(s, ~ lifeform)))      # tree - shrub
-
-meta_table <- \(meta) meta %>%
-  mutate(tab = map2(pooled, diff, \(m, d) tibble(
-    lifeform = sub("lifeform", "", rownames(m$beta)),
-    k   = as.vector(table(m$data$lifeform)[sub("lifeform", "", rownames(m$beta))]),
-    b   = m$beta[, 1], lwr = m$ci.lb, upr = m$ci.ub,
-    p0  = 2 * pt(-abs(m$beta[, 1] / m$se), m$k - m$p),        # H0: b = 0
-    p1  = 2 * pt(-abs((m$beta[, 1] - 1) / m$se), m$k - m$p),  # H0: b = 1
-    I2  = m$I2,
-    diff_tree_shrub = d$beta[2], diff_lwr = d$ci.lb[2], diff_upr = d$ci.ub[2],
-    diff_p = d$pval[2]))) %>%
-  select(set, response, tab) %>%
-  unnest(tab)
-```
 
 ## Q2. Scaling exponent b12: 1 vs 2 stems
 
-By how much does total basal area (BA) differ between 2- and 1-stemmed individuals, and does this differ between shrubs and trees? Per species, slope b12 of log(total BA) on log(number of stems), restricted to individuals with 1 or 2 stems (the range common to all species). b12 = 1: a 2-stemmed individual has twice the BA of a 1-stemmed one; 2\^b12 is the ratio of geometric mean BA (2 vs 1 stem). Because total BA is the sum of all stems, a positive slope is partly mechanical; slopes are therefore tested against b = 1 (additive expectation) and b = 0.
+By how much does total basal area (BA) differ between 2- and 1-stemmed individuals, and does this differ between shrubs and trees? 
 
+We calculate the slope (b1 of the relationship of log(total BA) on log(number of stems) per species, using only individuals with 1 or 2 stems (the range common to all species). 
+
+A slope b12 = 1 means that a 2-stemmed individual has twice the BA of a 1-stemmed one, since 2\^b12 is the ratio of geometric mean BA (2 vs 1 stem). 
+
+Because total BA is the sum of all stems, a positive slope is partly mechanical; slopes are therefore tested against b = 1 (additive expectation) and b = 0.
+
+
+Data:
 ```{r b12-n}
 dat12 <- filter(dat, nostems <= 2)
 
@@ -183,33 +171,92 @@ dat12 %>%
   pivot_wider(names_from = nostems, values_from = n, names_prefix = "N")
 ```
 
+### Slope per species
+
+OLS on the log-log scale, one model per species. Standard errors are HC3 robust, because the residual variance differs between 1- and 2-stemmed individuals. `p0` tests b = 0, `p1` tests b = 1.
+
 ```{r b12-slopes}
-slopes12 <- species_slopes(dat12, "1vs2")
+slopes12 <- tibble()
+
+for (s in sort(unique(dat12$sp))) {
+  d <- filter(dat12, sp == s)
+
+  m  <- lm(log_ba ~ log_n, data = d)
+  ct <- coeftest(m, vcov. = vcovHC(m, type = "HC3"))   # robust (HC3) SEs
+
+  b      <- ct["log_n", "Estimate"]
+  se     <- ct["log_n", "Std. Error"]
+  df_res <- m$df.residual
+
+  slopes12 <- bind_rows(slopes12, tibble(
+    sp          = s,
+    speciesname = d$speciesname[1],
+    lifeform    = d$lifeform[1],
+    b           = b,
+    se          = se,
+    df          = df_res,
+    p0          = 2 * pt(-abs(b / se), df_res),         # H0: b = 0
+    p1          = 2 * pt(-abs((b - 1) / se), df_res)    # H0: b = 1
+  ))
+}
+
+slopes12 <- slopes12 %>% mutate(set = "1vs2", fold_2x = 2^b)
 
 slopes12 %>%
   arrange(lifeform, sp) %>%
   mutate(across(c(b, se, p0, p1, fold_2x), \(x) signif(x, 3)))
 ```
 
-```{r b12-meta}
-meta12 <- fit_meta(slopes12)
-meta12$pooled[[1]]
-meta12$diff[[1]]
+### Meta-analyses of the species slopes
 
-meta_tab12 <- meta_table(meta12) %>% mutate(fold_2x = 2^b)
+Random-effects meta-analysis of the species slopes with life form as moderator. Knapp-Hartung adjustment (`test = "knha"`), because the number of species is small.
+
+Meta-analysis 1: pooled slope per life form (model without intercept).
+
+```{r b12-meta-lifeform}
+meta12_lf <- rma(yi = b, sei = se, mods = ~ lifeform - 1, data = slopes12,
+                 method = "REML", test = "knha")
+meta12_lf
+```
+
+Meta-analysis 2: difference between life forms (tree - shrub).
+
+```{r b12-meta-diff}
+meta12_diff <- rma(yi = b, sei = se, mods = ~ lifeform, data = slopes12,
+                   method = "REML", test = "knha")
+meta12_diff
+```
+
+Summary table. The pooled slopes are tested against b = 0 and b = 1 with a t-test on k - p degrees of freedom (as in the Knapp-Hartung method).
+
+```{r b12-meta-table}
+df_knha <- meta12_lf$k - meta12_lf$p
+
+meta_tab12 <- tibble(
+  set      = "1vs2",
+  lifeform = sub("lifeform", "", rownames(meta12_lf$beta)),
+  k        = as.vector(table(slopes12$lifeform)),
+  b        = meta12_lf$beta[, 1],
+  lwr      = meta12_lf$ci.lb,
+  upr      = meta12_lf$ci.ub,
+  p0       = 2 * pt(-abs(b / meta12_lf$se), df_knha),         # H0: b = 0
+  p1       = 2 * pt(-abs((b - 1) / meta12_lf$se), df_knha),   # H0: b = 1
+  I2       = meta12_lf$I2,
+  diff_tree_shrub = meta12_diff$beta[2],
+  diff_lwr = meta12_diff$ci.lb[2],
+  diff_upr = meta12_diff$ci.ub[2],
+  diff_p   = meta12_diff$pval[2],
+  fold_2x  = 2^b
+)
+
 meta_tab12 %>%
   mutate(across(where(is.double), \(x) signif(x, 3))) %>%
   print(width = Inf)
 ```
 
-```{r}
+```{r b12-save}
 write_csv(slopes12,   here("output", "tables", "b12_slopes.csv"))
 write_csv(meta_tab12, here("output", "tables", "b12_meta.csv"))
-```
-
-```{r b12-mixed}
-mm12 <- lmer(log_ba ~ log_n * lifeform + (log_n | sp), data = dat12)
-summary(mm12)
 ```
 
 ```{r b12-fig}
@@ -251,27 +298,76 @@ ggsave(here("figures", "nstems_ba_b12.png"), p_meta12,
 Same model as in Q2, but with all individuals and the number of stems as a continuous variable: log(total BA) = a + b \* log(number of stems). In trees, most individuals have 1 or 2 stems, whereas in shrubs stem numbers reach up to 22, so b summarises different ranges of stem numbers in the two life forms.
 
 ```{r cont-slopes}
-slopes_all <- species_slopes(dat, "all")
+slopes_all <- tibble()
+
+for (s in sort(unique(dat$sp))) {
+  d <- filter(dat, sp == s)
+
+  m  <- lm(log_ba ~ log_n, data = d)
+  ct <- coeftest(m, vcov. = vcovHC(m, type = "HC3"))   # robust (HC3) SEs
+
+  b      <- ct["log_n", "Estimate"]
+  se     <- ct["log_n", "Std. Error"]
+  df_res <- m$df.residual
+
+  slopes_all <- bind_rows(slopes_all, tibble(
+    sp          = s,
+    speciesname = d$speciesname[1],
+    lifeform    = d$lifeform[1],
+    b           = b,
+    se          = se,
+    df          = df_res,
+    p0          = 2 * pt(-abs(b / se), df_res),         # H0: b = 0
+    p1          = 2 * pt(-abs((b - 1) / se), df_res)    # H0: b = 1
+  ))
+}
+
+slopes_all <- slopes_all %>% mutate(set = "all", fold_2x = 2^b)
 
 slopes_all %>%
   arrange(lifeform, sp) %>%
   mutate(across(c(b, se, p0, p1, fold_2x), \(x) signif(x, 3)))
 ```
 
-```{r cont-meta}
-meta_all <- fit_meta(slopes_all)
-meta_all$pooled[[1]]
-meta_all$diff[[1]]
+Meta-analysis 1: pooled slope per life form.
 
-meta_tab_all <- meta_table(meta_all) %>% mutate(fold_2x = 2^b)
+```{r cont-meta-lifeform}
+meta_all_lf <- rma(yi = b, sei = se, mods = ~ lifeform - 1, data = slopes_all,
+                   method = "REML", test = "knha")
+meta_all_lf
+```
+
+Meta-analysis 2: difference between life forms (tree - shrub).
+
+```{r cont-meta-diff}
+meta_all_diff <- rma(yi = b, sei = se, mods = ~ lifeform, data = slopes_all,
+                     method = "REML", test = "knha")
+meta_all_diff
+```
+
+```{r cont-meta-table}
+df_knha <- meta_all_lf$k - meta_all_lf$p
+
+meta_tab_all <- tibble(
+  set      = "all",
+  lifeform = sub("lifeform", "", rownames(meta_all_lf$beta)),
+  k        = as.vector(table(slopes_all$lifeform)),
+  b        = meta_all_lf$beta[, 1],
+  lwr      = meta_all_lf$ci.lb,
+  upr      = meta_all_lf$ci.ub,
+  p0       = 2 * pt(-abs(b / meta_all_lf$se), df_knha),         # H0: b = 0
+  p1       = 2 * pt(-abs((b - 1) / meta_all_lf$se), df_knha),   # H0: b = 1
+  I2       = meta_all_lf$I2,
+  diff_tree_shrub = meta_all_diff$beta[2],
+  diff_lwr = meta_all_diff$ci.lb[2],
+  diff_upr = meta_all_diff$ci.ub[2],
+  diff_p   = meta_all_diff$pval[2],
+  fold_2x  = 2^b
+)
+
 meta_tab_all %>%
   mutate(across(where(is.double), \(x) signif(x, 3))) %>%
   print(width = Inf)
-```
-
-```{r cont-mixed}
-mm_all <- lmer(log_ba ~ log_n * lifeform + (log_n | sp), data = dat)
-summary(mm_all)
 ```
 
 ```{r comp-fig}
