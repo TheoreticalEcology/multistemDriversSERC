@@ -41,7 +41,7 @@ max_dbh <- stem %>%
 tree_alive <- tree_alive %>%
   left_join(max_dbh, by = "treeID")
 
-# Adding log dbh and lof_dbh_max
+# Adding log dbh and log_dbh_max
 tree_alive <- tree_alive %>%
   mutate(
     log_dbh = log(dbh),
