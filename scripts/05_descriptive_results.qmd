@@ -15,9 +15,11 @@ Descriptive results for the SERC multi-stem dataset. It:
 (1) Maps soil moisture and the individuals in the plot,
 (2) Summarises the community (numbers of individuals, species and stems, the proportion of multi-stemmed individuals and their share of basal area),
 (3) Describes the proportion of multi-stemmed individuals and the distribution of stem numbers for species with at least 20 individuals,
-(4) Tests whether the proportion of multi-stemmed individuals is related to species maximum size with a beta-binomial model,
-(5) Selects the focal species for the GAM analyses (at least 15 single- and 15 multi-stemmed individuals) and
-(6) Shows the mean DBH by stem rank within multi-stemmed individuals of these focal species. It writes the species table and the model predictions used by `10_figures.qmd` to `output/tables/`.
+(4) Shows the mean DBH by stem rank within multi-stemmed individuals of these focal species.
+(5) Tests whether the proportion of multi-stemmed individuals is related to species maximum size with a beta-binomial model.
+
+
+It writes the species table and the model predictions used by `10_figures.qmd` to `output/tables/`.
 
 # Setup
 
@@ -255,13 +257,17 @@ plot(res_size_log)
 plotResiduals(res_size_log, form= ~max.dbh)
 ```
 
-## Figure
-
-```{r propMS-fig}
+Predictions for plotting
+```{r}
 pred_size <- ggpredict(m_size_log, terms = "max.dbh [all]") %>% as.data.frame()
 
 write_csv(pred_size, here("output", "tables", "propMS_size_pred.csv"))
+```
 
+
+## Figure
+
+```{r propMS-fig}
 ggplot(propMS, aes(x = max.dbh, y = propMS)) +
   geom_ribbon(data = pred_size,
               aes(x = x, ymin = conf.low * 100, ymax = conf.high * 100),
