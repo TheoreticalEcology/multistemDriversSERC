@@ -9,3 +9,5 @@ scripts/*_files/
 scripts/*.html
 *.rmarkdown
 .quarto/
+/.quarto/
+**/*.quarto_ipynb

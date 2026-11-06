@@ -1,0 +1,281 @@
+---
+title: "Descriptive Results - SERC Multistem"
+author: "Oscar Trautner"
+date: today
+format: html
+editor: visual
+embed-resources: true
+execute:
+  message: false
+  warning: false
+---
+
+Descriptive results for the SERC multi-stem dataset. It:
+
+(1) Maps soil moisture and the individuals in the plot,
+(2) Summarises the community (numbers of individuals, species and stems, the proportion of multi-stemmed individuals and their share of basal area),
+(3) Describes the proportion of multi-stemmed individuals and the distribution of stem numbers for species with at least 20 individuals,
+(4) Tests whether the proportion of multi-stemmed individuals is related to species maximum size with a beta-binomial model,
+(5) Selects the focal species for the GAM analyses (at least 15 single- and 15 multi-stemmed individuals) and
+(6) Shows the mean DBH by stem rank within multi-stemmed individuals of these focal species. It writes the species table and the model predictions used by `10_figures.qmd` to `output/tables/`.
+
+# Setup
+
+```{r setup}
+library(here)
+here::i_am("scripts/05_descriptive_results.qmd")
+library(tidyverse)
+library(glmmTMB)
+library(ggeffects)
+library(DHARMa)
+library(mgcv)
+library(ggrepel)
+
+load(here("data", "clean", "serc_analysis.Rdata"))
+load(here("data", "clean", "serc_stem.Rdata"))
+load(here("data", "clean", "soil_moisture_grid.Rdata"))
+
+lf_cols <- c(shrub = "darkgreen", tree = "purple")
+```
+
+# Study plot: soil moisture
+
+```{r fig-map}
+fig_map <- ggplot() +
+  geom_raster(data = soil_grid, aes(x = x, y = y, fill = soil.moist)) +
+  scale_fill_gradient(
+    low    = "grey100",
+    high   = "#08519C",
+    limits = c(0, 100),
+    breaks = c(0, 25, 50, 75, 100),
+    name   = "Soil moisture\n(%VWC)",
+    oob    = scales::squish
+  ) +
+  geom_point(data = serc_analysis, aes(x = gx, y = gy),
+             size = 0.3, alpha = 0.5, color = "grey20") +
+  coord_equal() +
+  scale_x_continuous(expand = c(0, 0)) +
+  scale_y_continuous(expand = c(0, 0)) +
+  labs(x = "X (m)", y = "Y (m)") +
+  theme_classic() +
+  theme(
+    axis.text = element_text(size = 11),
+    axis.title = element_text(size = 12),
+    legend.text = element_text(size = 10),
+    legend.title = element_text(size = 11),
+    legend.key.height = unit(1.5, "cm")
+  )
+fig_map
+```
+
+# Community overview
+
+```{r community}
+totals <- serc_analysis %>%
+  summarise(
+    n_trees         = n(),
+    n_species       = n_distinct(sp),
+    n_single        = sum(nostems == 1),
+    n_multi         = sum(nostems > 1),
+    prop_multi      = n_multi / n_trees,
+    BA_total        = sum(ba, na.rm = TRUE),
+    BA_per_ha       = BA_total / 16, # plot area (ha)
+    BA_single       = sum(ba[nostems == 1], na.rm = TRUE),
+    BA_multi        = sum(ba[nostems > 1], na.rm = TRUE),
+    BA_multi_prop   = BA_multi / BA_total,
+    n_species_multi = n_distinct(sp[nostems > 1]),
+    n_stems_total   = sum(nostems)
+  )
+knitr::kable(totals)
+```
+
+# Species-level summary
+
+One row per species. All later species selections are derived from this table.
+
+```{r sp-summary}
+sp_summary <- serc_analysis %>%
+  group_by(sp, speciesname, lifeform) %>%
+  summarise(
+    N          = n(),
+    n_single   = sum(nostems == 1),
+    n_multi    = sum(nostems > 1),
+    prop_multi = n_multi / N,
+    .groups    = "drop"
+  )
+
+# species with >= 20 individuals
+sp_20plus <- sp_summary %>% filter(N >= 20) %>% pull(sp)
+
+ # focal GAM species: >= 15 single- and >= 15 multi-stemmed individuals
+gam_sp <- sp_summary %>%
+  filter(n_single >= 15, n_multi >= 15) %>%
+  pull(sp)
+```
+
+## Proportion of multi-stemmed individuals
+
+Species with at least 20 individuals.
+
+```{r tab-sp20}
+sp_summary %>%
+  filter(sp %in% sp_20plus) %>%
+  arrange(desc(prop_multi)) %>%
+  mutate(prop_multi = round(prop_multi, 2)) %>%
+  knitr::kable()
+```
+
+## Distribution of stem numbers
+
+Species sorted by the proportion of multi-stemmed individuals. Names marked with `**` are the focal GAM species; numbers above the bars are the number of individuals.
+
+```{r fig-multistem}
+#| fig-width: 14
+#| fig-height: 7
+
+sp_order <- sp_summary %>%
+  filter(sp %in% sp_20plus) %>%
+  arrange(desc(prop_multi))
+
+plot_dat <- serc_analysis %>%
+  filter(sp %in% sp_20plus) %>%
+  mutate(
+    nostems_grp = factor(ifelse(nostems > 4, "5+", as.character(nostems)),
+                         levels = c("1", "2", "3", "4", "5+")),
+    speciesname = factor(speciesname, levels = sp_order$speciesname)
+  )
+
+label_dat <- sp_order %>%
+  mutate(speciesname = factor(speciesname, levels = sp_order$speciesname))
+
+x_labels <- setNames(
+  ifelse(sp_order$sp %in% gam_sp, paste0("**", sp_order$speciesname), sp_order$speciesname),
+  sp_order$speciesname
+)
+
+fig_multistem <- ggplot(plot_dat, aes(x = speciesname, fill = nostems_grp)) +
+  geom_bar(position = "fill") +
+  geom_text(data = label_dat,
+            aes(x = speciesname, y = 1, label = N, col = lifeform),
+            inherit.aes = FALSE, key_glyph = "point",
+            vjust = -0.3, size = 3.5) +
+  scale_x_discrete(labels = x_labels) +
+  scale_color_manual(name = "Life form", values = lf_cols) +
+  scale_fill_manual(
+    values = c("1" = NA, "2" = "#1F78B4", "3" = "#B2DF8A",
+               "4" = "#33A02C", "5+" = "#FB9A99"),
+    breaks = c("2", "3", "4", "5+"),
+    name   = "Number of stems"
+  ) +
+  scale_y_continuous(labels = scales::percent_format(),
+                     expand = expansion(mult = c(0, 0.1)),
+                     limits = c(0, 1)) +
+  labs(x = "", y = "Proportion of individuals") +
+  theme_minimal() +
+  theme(
+    axis.title = element_text(size = 13),
+    legend.position = "inside",
+    legend.position.inside = c(0.94, 0.55),
+    legend.background = element_rect(fill = "white", color = "black"),
+    axis.text.x = element_text(angle = 60, hjust = 1, size = 13,
+                               colour = lf_cols[sp_order$lifeform])
+  )
+
+fig_multistem
+```
+
+# Stem rank within multi-stemmed individuals
+
+Mean DBH of the stems by rank (1 = largest stem) within multi-stemmed individuals of the focal species (10 species with at least 15 single- and 15 multi-stemmed individuals).
+
+```{r fig-stem-rank}
+rank_summary <- stem %>%
+  filter(status == "A", sp %in% gam_sp) %>%
+  group_by(treeID) %>%
+  filter(n() > 1) %>%                          # multi-stemmed individuals only
+  arrange(desc(dbh), .by_group = TRUE) %>%
+  mutate(stem_rank = row_number()) %>%
+  group_by(sp, stem_rank) %>%
+  summarise(mean_dbh = mean(dbh, na.rm = TRUE),
+            n_ind    = n_distinct(treeID),
+            .groups  = "drop") %>%
+  left_join(select(sp_summary, sp, speciesname), by = "sp")
+
+fig_stem_rank <- ggplot(rank_summary,
+                        aes(x = stem_rank, y = mean_dbh,
+                            group = speciesname, color = speciesname)) +
+  geom_line() +
+  geom_point() +
+  scale_x_log10() +
+  scale_color_viridis_d() +
+  labs(x = "Stem rank within individual", y = "Mean DBH (mm)", color = NULL) +
+  theme_bw()
+
+fig_stem_rank
+```
+
+
+# Proportion of multi-stemmed individuals vs. species maximum size
+
+Species with at least 20 individuals. Species maximum size is the mean DBH of the six largest individuals.
+
+```{r propMS-data}
+propMS <- serc_analysis %>%
+  filter(sp %in% sp_20plus) %>%
+  group_by(sp,lifeform) %>%
+  summarise(
+    n.single = sum(nostems == 1),
+    n.multi  = sum(nostems > 1),
+    n.tot    = n(),
+    propMS   = round(100 * n.multi / n.tot),
+    max.dbh  = mean(sort(dbh, decreasing = TRUE)[1:6]),
+    .groups  = "drop"
+  )
+
+write_csv(propMS, here("output", "tables", "propMS_size_species.csv"))
+```
+
+## Model
+
+Beta-binomial GLMM with a quadratic term for (log) maximum size; the dispersion also depends on maximum size. 
+
+```{r propMS-models}
+m_size_log <- glmmTMB(cbind(n.multi, n.single) ~ poly(log(max.dbh), 2),
+                      dispformula = ~ log(max.dbh),
+                      data = propMS, family = betabinomial)
+
+summary(m_size_log)
+```
+
+Residual diagnostics (DHARMa).
+
+```{r propMS-diagnostics}
+res_size_log <- simulateResiduals(m_size_log)
+plot(res_size_log)
+plotResiduals(res_size_log, form= ~max.dbh)
+```
+
+## Figure
+
+```{r propMS-fig}
+pred_size <- ggpredict(m_size_log, terms = "max.dbh [all]") %>% as.data.frame()
+
+write_csv(pred_size, here("output", "tables", "propMS_size_pred.csv"))
+
+ggplot(propMS, aes(x = max.dbh, y = propMS)) +
+  geom_ribbon(data = pred_size,
+              aes(x = x, ymin = conf.low * 100, ymax = conf.high * 100),
+              alpha = 0.2, inherit.aes = FALSE) +
+  geom_line(data = pred_size, aes(x = x, y = predicted * 100)) +
+  geom_point(aes(size = n.tot, fill=lifeform), shape = 21) +
+  scale_size_area(name = "Individuals (n)", max_size = 7,
+                  breaks = c(30, 100, 1000, 3000, 6000)) +
+  scale_fill_manual(values = lf_cols, na.value = "black", guide = "none") +
+  labs(x = "Species maximum size (dbh)",
+       y = "Proportion of multi-stem individuals (%)") +
+  theme_classic() +
+  theme(legend.position = "inside",
+        legend.position.inside = c(0.88, 0.80),
+        panel.background = element_rect(color = "black"))
+```
+
