@@ -18,7 +18,6 @@ Descriptive results for the SERC multi-stem dataset. It:
 (4) Shows the mean DBH by stem rank within multi-stemmed individuals of these focal species.
 (5) Tests whether the proportion of multi-stemmed individuals is related to species maximum size with a beta-binomial model.
 
-
 It writes the species table and the model predictions used by `10_figures.qmd` to `output/tables/`.
 
 # Setup
@@ -197,10 +196,12 @@ rank_summary <- stem %>%
   filter(n() > 1) %>%                          # multi-stemmed individuals only
   arrange(desc(dbh), .by_group = TRUE) %>%
   mutate(stem_rank = row_number()) %>%
-  group_by(sp, stem_rank) %>%
-  summarise(mean_dbh = mean(dbh, na.rm = TRUE),
-            n_ind    = n_distinct(treeID),
-            .groups  = "drop") %>%
+  group_by(sp,lifeform, stem_rank) %>%
+  summarise(mean_dbh   = mean(dbh, na.rm = TRUE),
+            median_dbh = median(dbh, na.rm = TRUE),
+            sd_dbh     = sd(dbh, na.rm=TRUE),
+            n_ind      = n_distinct(treeID),
+            .groups    = "drop") %>%
   left_join(select(sp_summary, sp, speciesname), by = "sp")
 
 fig_stem_rank <- ggplot(rank_summary,
@@ -208,12 +209,39 @@ fig_stem_rank <- ggplot(rank_summary,
                             group = speciesname, color = speciesname)) +
   geom_line() +
   geom_point() +
+  facet_wrap(lifeform~., scales="free") +
   scale_x_log10() +
   scale_color_viridis_d() +
   labs(x = "Stem rank within individual", y = "Mean DBH (mm)", color = NULL) +
   theme_bw()
 
 fig_stem_rank
+```
+
+```{r}
+ggplot(rank_summary, aes(x = stem_rank, y = mean_dbh,
+                            group = speciesname, color = speciesname)) +
+  geom_line() +
+  geom_point() +
+  geom_errorbar(aes(ymin = mean_dbh-sd_dbh, ymax = mean_dbh+sd_dbh), width = 0)+
+  facet_wrap(lifeform~speciesname, scales="free_y") +
+  scale_x_log10() +
+  scale_color_viridis_d() +
+  labs(x = "Stem rank within individual", y = "Mean DBH (mm)", color = NULL) +
+  theme_bw()
+```
+
+
+```{r}
+ggplot(rank_summary, aes(x = stem_rank, y = median_dbh,
+                            group = speciesname, color = speciesname)) +
+  geom_line() +
+  geom_point() +
+  facet_wrap(~lifeform, scales="free_y") +
+  scale_x_log10() +
+  scale_color_viridis_d() +
+  labs(x = "Stem rank within individual", y = "Mean DBH (mm)", color = NULL) +
+  theme_bw()
 ```
 
 
@@ -239,7 +267,7 @@ write_csv(propMS, here("output", "tables", "propMS_size_species.csv"))
 
 ## Model
 
-Beta-binomial GLMM with a quadratic term for (log) maximum size; the dispersion also depends on maximum size. 
+Beta-binomial GLMM with a quadratic term for (log) maximum size; the dispersion also depends on maximum size.
 
 ```{r propMS-models}
 m_size_log <- glmmTMB(cbind(n.multi, n.single) ~ poly(log(max.dbh), 2),
@@ -258,12 +286,12 @@ plotResiduals(res_size_log, form= ~max.dbh)
 ```
 
 Predictions for plotting
+
 ```{r}
 pred_size <- ggpredict(m_size_log, terms = "max.dbh [all]") %>% as.data.frame()
 
 write_csv(pred_size, here("output", "tables", "propMS_size_pred.csv"))
 ```
-
 
 ## Figure
 
@@ -284,4 +312,3 @@ ggplot(propMS, aes(x = max.dbh, y = propMS)) +
         legend.position.inside = c(0.88, 0.80),
         panel.background = element_rect(color = "black"))
 ```
-

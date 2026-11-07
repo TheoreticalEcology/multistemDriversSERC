@@ -1,0 +1,238 @@
+---
+title: "Relative size of the second stem in multi-stemmed shrubs and trees"
+author: "Melina Leite and Oscar Trautner"
+date: today
+format: html
+editor: visual
+embed-resources: true
+execute:
+  warning: false
+  message: false
+---
+
+## Goal
+
+Describe whether the stems of multi-stemmed individuals are of similar size or whether one stem dominates, and whether this differs between shrubs and trees.
+
+**Expectation**
+
+- *Shrubs*: stems are produced repeatedly from the base as part of normal growth, so stems should be of **similar size**.
+
+- *Trees*: one main trunk plus smaller secondary stems, so stems should be of **different sizes**.
+
+The analysis is descriptive: medians and interquartile ranges per main-stem size class, (1) pooled within shrubs and within trees, and (2) per species.
+ 
+
+## Metric and the census threshold
+
+DBH of the second-largest stem divided by the DBH of the largest stem (D), for each multi-stemmed individual:
+
+$**r = d2 / D**$
+
+- r close to 1: the two largest stems are equally large; r close to 0: one dominant stem.
+- r uses only the two largest stems, so it is defined for every multi-stemmed individual and does not depend on the number of stems.
+
+**Why compare within size classes.** Only stems with DBH ≥ 10 mm are recorded, so the second stem lies between 10 mm and D, and **10/D ≤ r ≤ 1**. Small individuals can only have high r (at D = 15 mm, r ≥ 0.67). Shrubs are smaller than trees, so comparing all shrubs with all trees would show "more similar stems in shrubs" even without any biological difference. Within a main-stem size class, the lowest possible r is about the same for shrubs and trees, so the comparison is fair. The lowest possible r (`r_min`) is shown in all tables and figures: compare r with it, not with 0.
+
+**Limitations.**
+
+1.  Shrubs and trees can only be compared up to a main-stem DBH of about 100 mm, i.e. shrubs vs. mostly juvenile trees.
+2.  Medians and interquartile ranges describe the data; no tests or confidence intervals are computed.
+
+## Setup
+
+```{r setup}
+library(here)
+here::i_am("scripts/06_stem_ratio_descriptive.qmd")
+library(tidyverse)
+```
+
+
+```{r settings}
+# 11 species with at least 20 multi-stemmed individuals
+sps <- c("ILVE", "LIBE3", "LIGUS2", "ROMU", "VIPR",            # shrubs
+         "ACRU", "CACA18", "FAGR", "FRPE", "LIST2", "LITU")     # trees
+
+dbh_min        <- 10                    # census threshold (mm)
+classes_pooled <- c(10, 20, 30, 50, 100) # main-stem DBH classes, 
+classes_sp     <- c(10, 20, 30, 50)      # main-stem DBH classes,
+classes_sp_fig <- c(20, 30, 50)          # classes shown in figure
+min_n          <- 10                     # cells with fewer individuals are flagged
+
+lf_cols    <- c(shrub = "darkgreen", tree = "purple")
+short_name <- \(x) if_else(grepl(" sp\\.$", x), x, sub("^(\\w)\\w* ", "\\1. ", x))
+
+# "[20,30)" -> "20-30"
+class_label <- \(x) sub("^\\[(\\d+),(\\d+)\\)$", "\\1-\\2", x)
+```
+
+
+## Data
+
+One row per multi-stemmed individual, built from the stem table (living stems only).
+
+```{r data}
+load(here("data", "clean", "serc_analysis.Rdata"))
+load(here("data", "clean", "serc_stem.Rdata"))
+
+sp_info <- serc_analysis %>%
+  filter(sp %in% sps) %>%
+  distinct(treeID, sp, speciesname, lifeform)
+
+ms <- stem %>%
+  filter(status == "A", treeID %in% sp_info$treeID) %>%
+  group_by(treeID) %>%
+  arrange(desc(dbh), .by_group = TRUE) %>%
+  summarise(nostems = n(), D = dbh[1], d2 = dbh[2], .groups = "drop") %>%
+  filter(nostems >= 2) %>%
+  inner_join(sp_info, by = "treeID") %>%
+  mutate(r     = d2 / D,
+         r_min = dbh_min / D,          # lowest possible r given the threshold
+         lab   = short_name(speciesname))
+
+sp_levels <- ms %>% distinct(lab, lifeform) %>% arrange(lifeform, lab) %>% pull(lab)
+ms <- ms %>% mutate(lab = factor(lab, levels = sp_levels))
+
+ms %>% count(lifeform, lab, name = "n_multi")
+```
+
+## 1. Per species
+
+
+```{r species-table}
+by_class_sp <- ms %>%
+  filter(D < max(classes_sp)) %>%
+  mutate(D_class = cut(D, classes_sp, right = FALSE, dig.lab = 4),
+         D_class = factor(class_label(as.character(D_class)),
+                          levels = class_label(levels(D_class)))) %>%
+  group_by(lifeform, lab, D_class) %>%
+  summarise(n      = n(),
+            r_med  = median(r),
+            r_q25  = quantile(r, 0.25),
+            r_q75  = quantile(r, 0.75),
+            r_min  = median(r_min),
+            .groups = "drop")
+
+by_class_sp %>%
+  mutate(across(where(is.double), \(x) round(x, 2))) %>%
+  print(n = Inf)
+write_csv(by_class_sp, here("output", "tables", "stem_ratio_by_class_species.csv"))
+
+# Compact view: median r [n]
+by_class_sp %>%
+  mutate(cell = sprintf("%.2f [%d]", r_med, n)) %>%
+  select(lifeform, lab, D_class, cell) %>%
+  pivot_wider(names_from = D_class, values_from = cell, values_fill = "- [0]") %>%
+  arrange(lifeform, lab)
+```
+
+
+```{r species-fig}
+#| fig-width: 7
+#| fig-height: 3.8
+#| fig-cap: "Ratio of second- to largest-stem DBH in multi-stemmed individuals, per species and main-stem DBH class. Points: median; lines: interquartile range (not confidence intervals). Open symbols: fewer than 10 individuals. Numbers: individuals per species and class. Crosses: median lowest possible ratio given the 10 mm census threshold; grey area: impossible for every individual in the class (r < 10 mm / upper class limit). Dashed line: equal stems. Missing points: no multi-stemmed individuals in that class."
+fig_classes <- class_label(levels(cut(1, classes_sp_fig, right = FALSE, dig.lab = 4)))
+upper_D     <- setNames(classes_sp_fig[-1], fig_classes)   # upper class limit (mm)
+
+fig_dat <- by_class_sp %>%
+  filter(as.character(D_class) %in% fig_classes) %>%
+  mutate(panel   = factor(paste("Main stem", D_class, "mm"),
+                          levels = paste("Main stem", fig_classes, "mm")),
+         lab     = factor(lab, levels = rev(sp_levels)),
+         n_group = if_else(n >= min_n, paste("n >=", min_n), paste("n <", min_n)))
+
+# r below 10 / upper class limit is impossible for every individual in the class
+impossible <- tibble(panel = factor(paste("Main stem", fig_classes, "mm"),
+                                    levels = levels(fig_dat$panel)),
+                     xmax  = dbh_min / upper_D[fig_classes])
+
+shape_vals <- setNames(c(16, 21), c(paste("n >=", min_n), paste("n <", min_n)))
+
+p_class_sp <- ggplot(fig_dat, aes(r_med, lab, colour = lifeform)) +
+  geom_rect(data = impossible, aes(xmin = -Inf, xmax = xmax, ymin = -Inf, ymax = Inf),
+            inherit.aes = FALSE, fill = "grey88") +
+  geom_vline(xintercept = 1, linetype = "dashed", colour = "grey50") +
+  geom_linerange(aes(xmin = r_q25, xmax = r_q75)) +
+  geom_point(aes(x = r_min), shape = 4, colour = "grey40", size = 1.5) +
+  geom_point(aes(shape = n_group), size = 2, fill = "white") +
+  geom_text(aes(x = 1.04, label = n), hjust = 0, size = 2.6, colour = "grey30") +
+  scale_shape_manual(values = shape_vals, name = "Individuals") +
+  scale_colour_manual(values = lf_cols, name = "Life form") +
+  scale_x_continuous(breaks = c(0.25, 0.5, 0.75, 1)) +
+  scale_y_discrete(drop = FALSE) +
+  coord_cartesian(xlim = c(0.15, 1.12)) +
+  facet_wrap(~ panel) +
+  labs(x = "Second / largest stem DBH (median and interquartile range)", y = NULL) +
+  theme_classic() +
+  theme(axis.text.y = element_text(face = "italic"),
+        panel.background = element_rect(colour = "black"),
+        strip.background = element_blank())
+p_class_sp
+```
+
+Sample sizes are too small for most of the species to allow comparisons.
+
+
+## 2. Per life form (shrubs and trees)
+
+
+```{r pooled-table}
+by_class <- ms %>%
+  filter(D < max(classes_pooled)) %>%
+  mutate(D_class = cut(D, classes_pooled, right = FALSE, dig.lab = 4),
+         D_class = factor(class_label(as.character(D_class)),
+                          levels = class_label(levels(D_class)))) %>%
+  group_by(D_class, lifeform) %>%
+  summarise(n      = n(),
+            n_sp   = n_distinct(sp),
+            r_med  = median(r),
+            r_q25  = quantile(r, 0.25),
+            r_q75  = quantile(r, 0.75),
+            r_min  = median(r_min),
+            .groups = "drop")
+
+by_class %>% mutate(across(where(is.double), \(x) round(x, 2)))
+```
+
+
+```{r pooled-fig}
+#| fig-width: 5.5
+#| fig-height: 4
+#| fig-cap: "Ratio of second- to largest-stem DBH in multi-stemmed individuals per main-stem DBH class, pooled across species. Points: median; lines: interquartile range (not confidence intervals). Crosses: median lowest possible ratio given the 10 mm census threshold. Dashed line: equal stems. Numbers: individuals and species per class. Pooled values are dominated by L. benzoin (shrubs) and C. caroliniana and F. grandifolia (trees); see the per-species figure."
+dodge <- position_dodge(width = 0.7)
+
+p_class <- by_class %>%
+  mutate(n_lab = paste0(n, "\n", n_sp, " sp.")) %>%
+  ggplot(aes(D_class, r_med, colour = lifeform, group = lifeform)) +
+  geom_hline(yintercept = 1, linetype = "dashed", colour = "grey50") +
+  geom_point(aes(y = r_min), shape = 4, size = 1.8, colour = "grey40",
+             position = dodge) +
+  geom_linerange(aes(ymin = r_q25, ymax = r_q75), linewidth = 0.8,
+                 position = dodge) +
+  geom_point(size = 2.5, position = dodge) +
+  geom_text(aes(y = 0, label = n_lab), position = dodge, vjust = 0,
+            size = 2.4, lineheight = 0.9, show.legend = FALSE) +
+  scale_y_continuous(breaks = seq(0, 1, 0.25)) +
+  scale_colour_manual(values = lf_cols, name = "Life form") +
+  coord_cartesian(ylim = c(0, 1.02)) +
+  labs(x = "Main-stem DBH class (mm)",
+       y = "Second / largest stem DBH\n(median and interquartile range)") +
+  theme_classic() +
+  theme(panel.background = element_rect(colour = "black"))
+p_class
+```
+
+At the same main-stem size, the second stem was on average relatively smaller in trees than in shrubs, however distributions overlapped widely.”
+
+```{r}
+diff_pooled <- by_class %>%
+  select(D_class, lifeform, r_med) %>%
+  pivot_wider(names_from = lifeform, values_from = r_med) %>%
+  mutate(diff = shrub - tree)
+diff_pooled
+```
+
+There is a tendency that these mean differences ir r between trees and shrubs increase with size class.
+
+However, bear in mind that these differences are mostly governed by the most common shrubs and tree species.
+
