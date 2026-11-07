@@ -2,7 +2,11 @@
 title: "Figures - SERC Multistem"
 author: "Oscar Trautner"
 date: today
-format: html
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: right
 editor: visual
 execute:
   message: false
@@ -13,6 +17,7 @@ execute:
 
 ```{r setup}
 library(here)
+here::i_am("scripts/10_figures.qmd")
 library(tidyverse)
 library(patchwork)
 library(ggrepel)

@@ -2,7 +2,11 @@
 title: "Meta analysis of the species GAMs"
 author: "Oscar Trautner"
 date: today
-format: html
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: right
 editor: visual
 ---
 
@@ -11,6 +15,7 @@ editor: visual
 ```{r}
 library(tidyverse)
 library(here)
+here::i_am("scripts/08_meta.qmd")
 library(metafor)
 library(patchwork)
 library(ggtext)

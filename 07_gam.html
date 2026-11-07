@@ -1,0 +1,1816 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.7.33">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Oscar Trautner">
+<meta name="dcterms.date" content="2026-11-07">
+
+<title>GAM Models - Multistem Drivers at SERC</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="07_gam_files/libs/clipboard/clipboard.min.js"></script>
+<script src="07_gam_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="07_gam_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="07_gam_files/libs/quarto-html/popper.min.js"></script>
+<script src="07_gam_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="07_gam_files/libs/quarto-html/anchor.min.js"></script>
+<link href="07_gam_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="07_gam_files/libs/quarto-html/quarto-syntax-highlighting-ea385d0e468b0dd5ea5bf0780b1290d9.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="07_gam_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="07_gam_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="07_gam_files/libs/bootstrap/bootstrap-81267100e462c21b3d6c0d5bf76a3417.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+
+
+</head>
+
+<body class="quarto-light">
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+  <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#setup" id="toc-setup" class="nav-link active" data-scroll-target="#setup">Setup</a></li>
+  <li><a href="#preparation" id="toc-preparation" class="nav-link" data-scroll-target="#preparation">Preparation</a>
+  <ul class="collapse">
+  <li><a href="#species-selection" id="toc-species-selection" class="nav-link" data-scroll-target="#species-selection">Species Selection</a></li>
+  <li><a href="#building-data-set" id="toc-building-data-set" class="nav-link" data-scroll-target="#building-data-set">Building data set</a></li>
+  <li><a href="#variable-scaling" id="toc-variable-scaling" class="nav-link" data-scroll-target="#variable-scaling">Variable Scaling</a></li>
+  </ul></li>
+  <li><a href="#gam-models" id="toc-gam-models" class="nav-link" data-scroll-target="#gam-models">GAM Models</a>
+  <ul class="collapse">
+  <li><a href="#model-with-dbh_max" id="toc-model-with-dbh_max" class="nav-link" data-scroll-target="#model-with-dbh_max">Model with dbh_max</a>
+  <ul class="collapse">
+  <li><a href="#summary-gam-dbh_max" id="toc-summary-gam-dbh_max" class="nav-link" data-scroll-target="#summary-gam-dbh_max">Summary GAM dbh_max</a></li>
+  </ul></li>
+  <li><a href="#model-diagnostics" id="toc-model-diagnostics" class="nav-link" data-scroll-target="#model-diagnostics">Model Diagnostics</a>
+  <ul class="collapse">
+  <li><a href="#convergence" id="toc-convergence" class="nav-link" data-scroll-target="#convergence">Convergence</a></li>
+  <li><a href="#basis-dimension-k.check" id="toc-basis-dimension-k.check" class="nav-link" data-scroll-target="#basis-dimension-k.check">Basis dimension (k.check)</a></li>
+  <li><a href="#sensitivity-check-basis-dimension-k8" id="toc-sensitivity-check-basis-dimension-k8" class="nav-link" data-scroll-target="#sensitivity-check-basis-dimension-k8">Sensitivity check: basis dimension (k=8)</a></li>
+  <li><a href="#comparing-visuals" id="toc-comparing-visuals" class="nav-link" data-scroll-target="#comparing-visuals">comparing visuals</a></li>
+  <li><a href="#checking-concurvity" id="toc-checking-concurvity" class="nav-link" data-scroll-target="#checking-concurvity">Checking concurvity</a></li>
+  </ul></li>
+  <li><a href="#checking-residuals" id="toc-checking-residuals" class="nav-link" data-scroll-target="#checking-residuals">Checking Residuals</a>
+  <ul class="collapse">
+  <li><a href="#general-model" id="toc-general-model" class="nav-link" data-scroll-target="#general-model">General Model</a></li>
+  <li><a href="#dbh_max" id="toc-dbh_max" class="nav-link" data-scroll-target="#dbh_max">dbh_max</a></li>
+  <li><a href="#neighborhood-density" id="toc-neighborhood-density" class="nav-link" data-scroll-target="#neighborhood-density">neighborhood density</a></li>
+  <li><a href="#light-competiton" id="toc-light-competiton" class="nav-link" data-scroll-target="#light-competiton">light competiton</a></li>
+  <li><a href="#soil-mositure" id="toc-soil-mositure" class="nav-link" data-scroll-target="#soil-mositure">soil mositure</a></li>
+  </ul></li>
+  <li><a href="#checking-spatial-autocorrelation" id="toc-checking-spatial-autocorrelation" class="nav-link" data-scroll-target="#checking-spatial-autocorrelation">Checking Spatial Autocorrelation</a></li>
+  <li><a href="#save-final-models-after-diagnostics" id="toc-save-final-models-after-diagnostics" class="nav-link" data-scroll-target="#save-final-models-after-diagnostics">Save final models (after diagnostics)</a></li>
+  <li><a href="#plotting-gam" id="toc-plotting-gam" class="nav-link" data-scroll-target="#plotting-gam">plotting GAM</a></li>
+  </ul></li>
+  </ul>
+</nav>
+</div>
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">GAM Models - Multistem Drivers at SERC</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Oscar Trautner </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">November 7, 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="setup" class="level1">
+<h1>Setup</h1>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>── Attaching core tidyverse packages ──────────────────────── tidyverse 2.0.0 ──
+✔ dplyr     1.2.1     ✔ readr     2.2.0
+✔ forcats   1.0.1     ✔ stringr   1.6.0
+✔ ggplot2   4.0.3     ✔ tibble    3.3.1
+✔ lubridate 1.9.5     ✔ tidyr     1.3.2
+✔ purrr     1.2.2     
+── Conflicts ────────────────────────────────────────── tidyverse_conflicts() ──
+✖ dplyr::filter() masks stats::filter()
+✖ dplyr::lag()    masks stats::lag()
+ℹ Use the conflicted package (&lt;http://conflicted.r-lib.org/&gt;) to force all conflicts to become errors</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(here)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>here() starts at /Users/melinaleite/github/multistemDriversSERC/scripts</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>here<span class="sc">::</span><span class="fu">i_am</span>(<span class="st">"scripts/07_gam.qmd"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>here() starts at /Users/melinaleite/github/multistemDriversSERC</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(gamm4)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Loading required package: Matrix
+
+Attaching package: 'Matrix'
+
+The following objects are masked from 'package:tidyr':
+
+    expand, pack, unpack
+
+Loading required package: lme4
+Loading required package: mgcv
+Loading required package: nlme
+
+Attaching package: 'nlme'
+
+The following object is masked from 'package:lme4':
+
+    lmList
+
+The following object is masked from 'package:dplyr':
+
+    collapse
+
+This is mgcv 1.9-3. For overview type 'help("mgcv-package")'.
+This is gamm4 0.3-0</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggeffects)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(patchwork)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(DHARMa)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>This is DHARMa 0.5.0. For overview type '?DHARMa'. For recent changes, type news(package = 'DHARMa') 
+
+Note that the default setting in simulateResiduals was changed to conditional simulations since version 0.5.0. This is likely to change residual calculations for all hierarchical (in particular random effect) models. If you want to switch back to the old package version defaults, please use the argument simulateREs = "user-specified" in simulateResiduals(). For more details, see ?simulateResiduals.
+
+Attaching package: 'DHARMa'
+
+The following object is masked from 'package:nlme':
+
+    getData
+
+The following object is masked from 'package:lme4':
+
+    getData</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggh4x)</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(mgcv)</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="fu">load</span>(<span class="fu">here</span>(<span class="st">"data"</span>, <span class="st">"clean"</span>, <span class="st">"serc_analysis.Rdata"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section>
+<section id="preparation" class="level1">
+<h1>Preparation</h1>
+<section id="species-selection" class="level2">
+<h2 class="anchored" data-anchor-id="species-selection">Species Selection</h2>
+<p>Species with fewer than 15 single-stemmed or 15 multi-stemmed individuals were excluded (pragmatic minimum to allow fitting species-specific models).</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>sp_keep <span class="ot">&lt;-</span> serc_analysis <span class="sc">%&gt;%</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(sp) <span class="sc">%&gt;%</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">N        =</span> <span class="fu">n</span>(),</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">n_single =</span> <span class="fu">sum</span>(nostems <span class="sc">==</span> <span class="dv">1</span>),</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">n_multi  =</span> <span class="fu">sum</span>(nostems <span class="sc">&gt;</span> <span class="dv">1</span>),</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">prop_multi =</span> <span class="fu">round</span>(n_multi <span class="sc">/</span> N, <span class="dv">2</span>),</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">.groups =</span> <span class="st">"drop"</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">%&gt;%</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(n_single <span class="sc">&gt;=</span> <span class="dv">15</span>, n_multi <span class="sc">&gt;=</span> <span class="dv">15</span>)</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>sp_list <span class="ot">&lt;-</span> sp_keep <span class="sc">%&gt;%</span> <span class="fu">pull</span>(sp)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section>
+<section id="building-data-set" class="level2">
+<h2 class="anchored" data-anchor-id="building-data-set">Building data set</h2>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>gam_data <span class="ot">&lt;-</span> serc_analysis <span class="sc">%&gt;%</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(sp <span class="sc">%in%</span> sp_list) <span class="sc">%&gt;%</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">multi =</span> <span class="fu">if_else</span>(architecture <span class="sc">==</span> <span class="st">"multi"</span>, <span class="dv">1</span>, <span class="dv">0</span>),</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>          <span class="at">multi=</span> <span class="fu">as.numeric</span>(multi),</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>          <span class="at">lifeform =</span> <span class="fu">factor</span>(lifeform, <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">"tree"</span>, <span class="st">"shrub"</span>)),</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>          <span class="at">species =</span> <span class="fu">factor</span>(sp)) <span class="sc">%&gt;%</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(treeID, species, gx, gy, dbh, nostems, multi, lifeform, dbh_max, log_dbh, log_dbh_max, all_angle_sum10, over_ba10, soil.moist)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section>
+<section id="variable-scaling" class="level2">
+<h2 class="anchored" data-anchor-id="variable-scaling">Variable Scaling</h2>
+<p>All continuous predictors were standardized (mean = 0, SD = 1).</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>gam_data_scale <span class="ot">&lt;-</span> gam_data <span class="sc">%&gt;%</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">dbh_s      =</span> <span class="fu">as.numeric</span>(<span class="fu">scale</span>(dbh)),</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">dbhmax_s   =</span> <span class="fu">as.numeric</span>(<span class="fu">scale</span>(dbh_max)),</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">log_dbh_s  =</span> <span class="fu">as.numeric</span>(<span class="fu">scale</span>(log_dbh)),</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">log_dbh_max_s  =</span> <span class="fu">as.numeric</span>(<span class="fu">scale</span>(log_dbh_max)),</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">angle10_s  =</span> <span class="fu">as.numeric</span>(<span class="fu">scale</span>(all_angle_sum10)),</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">overba10_s =</span> <span class="fu">as.numeric</span>(<span class="fu">scale</span>(over_ba10)),</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">soil_s     =</span> <span class="fu">as.numeric</span>(<span class="fu">scale</span>(soil.moist))</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>  )</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section>
+</section>
+<section id="gam-models" class="level1">
+<h1>GAM Models</h1>
+<section id="model-with-dbh_max" class="level2">
+<h2 class="anchored" data-anchor-id="model-with-dbh_max">Model with dbh_max</h2>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>preds_mgcv <span class="ot">&lt;-</span> <span class="fu">data.frame</span>()</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>mods_mgcv <span class="ot">&lt;-</span> <span class="fu">list</span>()</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span>(i <span class="cf">in</span> <span class="fu">seq_along</span>(sp_list)) {</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>  dat_sp <span class="ot">&lt;-</span> gam_data_scale <span class="sc">%&gt;%</span> <span class="fu">filter</span>(species <span class="sc">==</span> sp_list[i])</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>  mod <span class="ot">&lt;-</span> mgcv<span class="sc">::</span><span class="fu">gam</span>(multi <span class="sc">~</span> <span class="fu">s</span>(dbhmax_s, <span class="at">k =</span> <span class="dv">4</span>) <span class="sc">+</span> <span class="fu">s</span>(soil_s, <span class="at">k =</span> <span class="dv">4</span>) <span class="sc">+</span> <span class="fu">s</span>(angle10_s, <span class="at">k =</span> <span class="dv">4</span>) <span class="sc">+</span> <span class="fu">s</span>(overba10_s, <span class="at">k =</span> <span class="dv">4</span>),</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">data   =</span> dat_sp,</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">family =</span> <span class="fu">binomial</span>(),</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">method =</span> <span class="st">"REML"</span></span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>    pred_dbh <span class="ot">&lt;-</span> <span class="fu">ggpredict</span>(mod, <span class="at">terms =</span> <span class="st">"dbhmax_s [all]"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">as.data.frame</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">species =</span> sp_list[i],</span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a>           <span class="at">variable =</span> <span class="st">"dbhmax_s"</span>)</span>
+<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a>      </span>
+<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a>    pred_soil <span class="ot">&lt;-</span> <span class="fu">ggpredict</span>(mod, <span class="at">terms =</span> <span class="st">"soil_s [all]"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb15-18"><a href="#cb15-18" aria-hidden="true" tabindex="-1"></a>    <span class="fu">as.data.frame</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb15-19"><a href="#cb15-19" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">species =</span> sp_list[i],</span>
+<span id="cb15-20"><a href="#cb15-20" aria-hidden="true" tabindex="-1"></a>           <span class="at">variable =</span> <span class="st">"soil_s"</span>)</span>
+<span id="cb15-21"><a href="#cb15-21" aria-hidden="true" tabindex="-1"></a>        </span>
+<span id="cb15-22"><a href="#cb15-22" aria-hidden="true" tabindex="-1"></a>    pred_angle <span class="ot">&lt;-</span> <span class="fu">ggpredict</span>(mod, <span class="at">terms =</span> <span class="st">"angle10_s [all]"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb15-23"><a href="#cb15-23" aria-hidden="true" tabindex="-1"></a>    <span class="fu">as.data.frame</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb15-24"><a href="#cb15-24" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">species =</span> sp_list[i],</span>
+<span id="cb15-25"><a href="#cb15-25" aria-hidden="true" tabindex="-1"></a>           <span class="at">variable =</span> <span class="st">"angle10_s"</span>)</span>
+<span id="cb15-26"><a href="#cb15-26" aria-hidden="true" tabindex="-1"></a>          </span>
+<span id="cb15-27"><a href="#cb15-27" aria-hidden="true" tabindex="-1"></a>    pred_overba <span class="ot">&lt;-</span> <span class="fu">ggpredict</span>(mod, <span class="at">terms =</span> <span class="st">"overba10_s [all]"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb15-28"><a href="#cb15-28" aria-hidden="true" tabindex="-1"></a>    <span class="fu">as.data.frame</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb15-29"><a href="#cb15-29" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">species =</span> sp_list[i],</span>
+<span id="cb15-30"><a href="#cb15-30" aria-hidden="true" tabindex="-1"></a>           <span class="at">variable =</span> <span class="st">"overba10_s"</span>)</span>
+<span id="cb15-31"><a href="#cb15-31" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb15-32"><a href="#cb15-32" aria-hidden="true" tabindex="-1"></a>    preds_mgcv <span class="ot">&lt;-</span> <span class="fu">rbind</span>(preds_mgcv,</span>
+<span id="cb15-33"><a href="#cb15-33" aria-hidden="true" tabindex="-1"></a>                 pred_dbh,</span>
+<span id="cb15-34"><a href="#cb15-34" aria-hidden="true" tabindex="-1"></a>                 pred_soil,</span>
+<span id="cb15-35"><a href="#cb15-35" aria-hidden="true" tabindex="-1"></a>                 pred_angle,</span>
+<span id="cb15-36"><a href="#cb15-36" aria-hidden="true" tabindex="-1"></a>                 pred_overba)</span>
+<span id="cb15-37"><a href="#cb15-37" aria-hidden="true" tabindex="-1"></a>    mods_mgcv[[sp_list[i]]] <span class="ot">&lt;-</span> mod</span>
+<span id="cb15-38"><a href="#cb15-38" aria-hidden="true" tabindex="-1"></a>}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<section id="summary-gam-dbh_max" class="level3">
+<h3 class="anchored" data-anchor-id="summary-gam-dbh_max">Summary GAM dbh_max</h3>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>edf.table_mgcv <span class="ot">&lt;-</span> <span class="fu">data.frame</span>()</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_along</span>(sp_list)){</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a> tabs <span class="ot">&lt;-</span>  <span class="fu">summary</span>(mods_mgcv[[i]])<span class="sc">$</span>s.table <span class="sc">|&gt;</span> <span class="fu">as.data.frame</span>()</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a> tabs<span class="sc">$</span>species <span class="ot">&lt;-</span> sp_list[i]</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a> tabs<span class="sc">$</span>variable <span class="ot">&lt;-</span> <span class="fu">rownames</span>(tabs)</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a> tabs <span class="ot">&lt;-</span> tabs <span class="sc">|&gt;</span> <span class="fu">select</span>(species, variable, edf, <span class="st">`</span><span class="at">p-value</span><span class="st">`</span>) <span class="sc">|&gt;</span> </span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>   <span class="fu">mutate</span>( <span class="st">`</span><span class="at">p-value</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">round</span>( <span class="st">`</span><span class="at">p-value</span><span class="st">`</span>,<span class="dv">4</span>))</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a> edf.table_mgcv <span class="ot">&lt;-</span> <span class="fu">rbind</span>(edf.table_mgcv, tabs)</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>edf.table_mgcv <span class="sc">|&gt;</span> <span class="fu">arrange</span>(variable)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>               species      variable      edf p-value
+s(angle10_s)      ACRU  s(angle10_s) 1.000357  0.3447
+s(angle10_s)1   CACA18  s(angle10_s) 1.000200  0.0111
+s(angle10_s)2     FAGR  s(angle10_s) 1.000398  0.6416
+s(angle10_s)3     FRPE  s(angle10_s) 1.000382  0.1746
+s(angle10_s)4     ILVE  s(angle10_s) 1.552515  0.4751
+s(angle10_s)5    LIBE3  s(angle10_s) 2.025790  0.0632
+s(angle10_s)6    LIST2  s(angle10_s) 2.522294  0.0826
+s(angle10_s)7     LITU  s(angle10_s) 2.543119  0.1671
+s(angle10_s)8     ROMU  s(angle10_s) 1.000020  0.0855
+s(angle10_s)9     VIPR  s(angle10_s) 1.000136  0.7458
+s(dbhmax_s)       ACRU   s(dbhmax_s) 1.460141  0.5246
+s(dbhmax_s)1    CACA18   s(dbhmax_s) 1.000130  0.0001
+s(dbhmax_s)2      FAGR   s(dbhmax_s) 1.107911  0.5272
+s(dbhmax_s)3      FRPE   s(dbhmax_s) 1.963210  0.0083
+s(dbhmax_s)4      ILVE   s(dbhmax_s) 1.950642  0.0635
+s(dbhmax_s)5     LIBE3   s(dbhmax_s) 2.818090  0.0000
+s(dbhmax_s)6     LIST2   s(dbhmax_s) 1.000037  0.6799
+s(dbhmax_s)7      LITU   s(dbhmax_s) 1.000165  0.7827
+s(dbhmax_s)8      ROMU   s(dbhmax_s) 1.000009  0.0165
+s(dbhmax_s)9      VIPR   s(dbhmax_s) 1.872536  0.3783
+s(overba10_s)     ACRU s(overba10_s) 1.208017  0.0339
+s(overba10_s)1  CACA18 s(overba10_s) 1.000219  0.1784
+s(overba10_s)2    FAGR s(overba10_s) 1.000775  0.2063
+s(overba10_s)3    FRPE s(overba10_s) 2.397498  0.2622
+s(overba10_s)4    ILVE s(overba10_s) 2.775187  0.0582
+s(overba10_s)5   LIBE3 s(overba10_s) 1.001957  0.0112
+s(overba10_s)6   LIST2 s(overba10_s) 2.465534  0.0005
+s(overba10_s)7    LITU s(overba10_s) 2.012932  0.1393
+s(overba10_s)8    ROMU s(overba10_s) 1.000014  0.9569
+s(overba10_s)9    VIPR s(overba10_s) 1.000154  0.9773
+s(soil_s)         ACRU     s(soil_s) 2.081656  0.0350
+s(soil_s)1      CACA18     s(soil_s) 1.000223  0.0000
+s(soil_s)2        FAGR     s(soil_s) 2.227866  0.0000
+s(soil_s)3        FRPE     s(soil_s) 1.196954  0.4140
+s(soil_s)4        ILVE     s(soil_s) 1.000070  0.4521
+s(soil_s)5       LIBE3     s(soil_s) 1.502655  0.0001
+s(soil_s)6       LIST2     s(soil_s) 1.139725  0.0029
+s(soil_s)7        LITU     s(soil_s) 1.048625  0.7413
+s(soil_s)8        ROMU     s(soil_s) 1.000024  0.4199
+s(soil_s)9        VIPR     s(soil_s) 1.000061  0.0141</code></pre>
+</div>
+</div>
+</section>
+</section>
+<section id="model-diagnostics" class="level2">
+<h2 class="anchored" data-anchor-id="model-diagnostics">Model Diagnostics</h2>
+<section id="convergence" class="level3">
+<h3 class="anchored" data-anchor-id="convergence">Convergence</h3>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>conv.table <span class="ot">&lt;-</span> <span class="fu">data.frame</span>()</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span>(i <span class="cf">in</span> <span class="fu">seq_along</span>(sp_list)) {</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>  tabs <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">species =</span> sp_list[i],</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">converged =</span> mods_mgcv[[i]]<span class="sc">$</span>converged</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>    conv.table <span class="ot">&lt;-</span> <span class="fu">rbind</span>(conv.table, tabs)</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>conv.table</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>   species converged
+1     ACRU      TRUE
+2   CACA18      TRUE
+3     FAGR      TRUE
+4     FRPE      TRUE
+5     ILVE      TRUE
+6    LIBE3      TRUE
+7    LIST2      TRUE
+8     LITU      TRUE
+9     ROMU      TRUE
+10    VIPR      TRUE</code></pre>
+</div>
+</div>
+</section>
+<section id="basis-dimension-k.check" class="level3">
+<h3 class="anchored" data-anchor-id="basis-dimension-k.check">Basis dimension (k.check)</h3>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>checking.k <span class="ot">&lt;-</span> <span class="fu">data.frame</span>()</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_along</span>(sp_list)) {</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>  tabs <span class="ot">&lt;-</span> <span class="fu">k.check</span>(mods_mgcv[[i]]) <span class="sc">|&gt;</span> <span class="fu">as.data.frame</span>()</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>  tabs<span class="sc">$</span>species  <span class="ot">&lt;-</span> sp_list[i]</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>  tabs<span class="sc">$</span>variable <span class="ot">&lt;-</span> <span class="fu">rownames</span>(tabs)</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>  tabs <span class="ot">&lt;-</span> tabs <span class="sc">|&gt;</span></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">select</span>(species, variable, <span class="st">`</span><span class="at">k'</span><span class="st">`</span>, edf, <span class="st">`</span><span class="at">k-index</span><span class="st">`</span>, <span class="st">`</span><span class="at">p-value</span><span class="st">`</span>) <span class="sc">|&gt;</span></span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="st">`</span><span class="at">p-value</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">round</span>(<span class="st">`</span><span class="at">p-value</span><span class="st">`</span>, <span class="dv">4</span>))</span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>  checking.k <span class="ot">&lt;-</span> <span class="fu">rbind</span>(checking.k, tabs)</span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a>checking.k <span class="sc">|&gt;</span> <span class="fu">arrange</span>(variable)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>               species      variable k'      edf   k-index p-value
+s(angle10_s)      ACRU  s(angle10_s)  3 1.000357 0.9666110  0.7200
+s(angle10_s)1   CACA18  s(angle10_s)  3 1.000200 0.9396919  0.4525
+s(angle10_s)2     FAGR  s(angle10_s)  3 1.000398 0.9369471  0.6500
+s(angle10_s)3     FRPE  s(angle10_s)  3 1.000382 0.8929762  0.1450
+s(angle10_s)4     ILVE  s(angle10_s)  3 1.552515 1.1449113  0.8625
+s(angle10_s)5    LIBE3  s(angle10_s)  3 2.025790 1.0089057  0.7575
+s(angle10_s)6    LIST2  s(angle10_s)  3 2.522294 0.9236219  0.4400
+s(angle10_s)7     LITU  s(angle10_s)  3 2.543119 0.9324146  0.6850
+s(angle10_s)8     ROMU  s(angle10_s)  3 1.000020 1.1705200  0.8475
+s(angle10_s)9     VIPR  s(angle10_s)  3 1.000136 0.9358797  0.1350
+s(dbhmax_s)       ACRU   s(dbhmax_s)  3 1.460141 0.9634568  0.6750
+s(dbhmax_s)1    CACA18   s(dbhmax_s)  3 1.000130 0.9228641  0.1200
+s(dbhmax_s)2      FAGR   s(dbhmax_s)  3 1.107911 0.9404245  0.7425
+s(dbhmax_s)3      FRPE   s(dbhmax_s)  3 1.963210 0.9490030  0.6250
+s(dbhmax_s)4      ILVE   s(dbhmax_s)  3 1.950642 1.1746720  0.9275
+s(dbhmax_s)5     LIBE3   s(dbhmax_s)  3 2.818090 0.9560090  0.0025
+s(dbhmax_s)6     LIST2   s(dbhmax_s)  3 1.000037 0.9588154  0.9325
+s(dbhmax_s)7      LITU   s(dbhmax_s)  3 1.000165 0.8358301  0.0350
+s(dbhmax_s)8      ROMU   s(dbhmax_s)  3 1.000009 0.8697501  0.1425
+s(dbhmax_s)9      VIPR   s(dbhmax_s)  3 1.872536 0.8712649  0.0250
+s(overba10_s)     ACRU s(overba10_s)  3 1.208017 0.9327363  0.4100
+s(overba10_s)1  CACA18 s(overba10_s)  3 1.000219 0.9596153  0.9125
+s(overba10_s)2    FAGR s(overba10_s)  3 1.000775 0.9193380  0.1600
+s(overba10_s)3    FRPE s(overba10_s)  3 2.397498 0.9504326  0.6500
+s(overba10_s)4    ILVE s(overba10_s)  3 2.775187 0.9235287  0.2800
+s(overba10_s)5   LIBE3 s(overba10_s)  3 1.001957 0.9811324  0.0475
+s(overba10_s)6   LIST2 s(overba10_s)  3 2.465534 0.9185581  0.3750
+s(overba10_s)7    LITU s(overba10_s)  3 2.012932 0.8932326  0.2900
+s(overba10_s)8    ROMU s(overba10_s)  3 1.000014 0.9852583  0.3600
+s(overba10_s)9    VIPR s(overba10_s)  3 1.000154 0.9461633  0.2300
+s(soil_s)         ACRU     s(soil_s)  3 2.081656 1.0152888  0.9800
+s(soil_s)1      CACA18     s(soil_s)  3 1.000223 0.9493799  0.7425
+s(soil_s)2        FAGR     s(soil_s)  3 2.227866 0.9100670  0.0600
+s(soil_s)3        FRPE     s(soil_s)  3 1.196954 0.9513505  0.6325
+s(soil_s)4        ILVE     s(soil_s)  3 1.000070 0.9298980  0.2825
+s(soil_s)5       LIBE3     s(soil_s)  3 1.502655 0.9840130  0.1225
+s(soil_s)6       LIST2     s(soil_s)  3 1.139725 0.8506381  0.0125
+s(soil_s)7        LITU     s(soil_s)  3 1.048625 0.9283238  0.6050
+s(soil_s)8        ROMU     s(soil_s)  3 1.000024 0.9089611  0.2575
+s(soil_s)9        VIPR     s(soil_s)  3 1.000061 0.9904167  0.4175</code></pre>
+</div>
+</div>
+</section>
+<section id="sensitivity-check-basis-dimension-k8" class="level3">
+<h3 class="anchored" data-anchor-id="sensitivity-check-basis-dimension-k8">Sensitivity check: basis dimension (k=8)</h3>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>preds_mgcv_k8 <span class="ot">&lt;-</span> <span class="fu">data.frame</span>()</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>mods_mgcv_k8 <span class="ot">&lt;-</span> <span class="fu">list</span>()</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span>(i <span class="cf">in</span> <span class="fu">seq_along</span>(sp_list)) {</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>  dat_sp <span class="ot">&lt;-</span> gam_data_scale <span class="sc">%&gt;%</span> <span class="fu">filter</span>(species <span class="sc">==</span> sp_list[i])</span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>  mod <span class="ot">&lt;-</span> mgcv<span class="sc">::</span><span class="fu">gam</span>(multi <span class="sc">~</span> <span class="fu">s</span>(dbhmax_s, <span class="at">k =</span> <span class="dv">8</span>) <span class="sc">+</span> <span class="fu">s</span>(soil_s, <span class="at">k =</span> <span class="dv">8</span>) <span class="sc">+</span> <span class="fu">s</span>(angle10_s, <span class="at">k =</span> <span class="dv">8</span>) <span class="sc">+</span> <span class="fu">s</span>(overba10_s, <span class="at">k =</span> <span class="dv">8</span>),</span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">data   =</span> dat_sp,</span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">family =</span> <span class="fu">binomial</span>(),</span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">method =</span> <span class="st">"REML"</span></span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a>    pred_dbh <span class="ot">&lt;-</span> <span class="fu">ggpredict</span>(mod, <span class="at">terms =</span> <span class="st">"dbhmax_s [all]"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">as.data.frame</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb22-14"><a href="#cb22-14" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">species =</span> sp_list[i],</span>
+<span id="cb22-15"><a href="#cb22-15" aria-hidden="true" tabindex="-1"></a>           <span class="at">variable =</span> <span class="st">"dbhmax_s"</span>)</span>
+<span id="cb22-16"><a href="#cb22-16" aria-hidden="true" tabindex="-1"></a>      </span>
+<span id="cb22-17"><a href="#cb22-17" aria-hidden="true" tabindex="-1"></a>    pred_soil <span class="ot">&lt;-</span> <span class="fu">ggpredict</span>(mod, <span class="at">terms =</span> <span class="st">"soil_s [all]"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb22-18"><a href="#cb22-18" aria-hidden="true" tabindex="-1"></a>    <span class="fu">as.data.frame</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb22-19"><a href="#cb22-19" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">species =</span> sp_list[i],</span>
+<span id="cb22-20"><a href="#cb22-20" aria-hidden="true" tabindex="-1"></a>           <span class="at">variable =</span> <span class="st">"soil_s"</span>)</span>
+<span id="cb22-21"><a href="#cb22-21" aria-hidden="true" tabindex="-1"></a>        </span>
+<span id="cb22-22"><a href="#cb22-22" aria-hidden="true" tabindex="-1"></a>    pred_angle <span class="ot">&lt;-</span> <span class="fu">ggpredict</span>(mod, <span class="at">terms =</span> <span class="st">"angle10_s [all]"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb22-23"><a href="#cb22-23" aria-hidden="true" tabindex="-1"></a>    <span class="fu">as.data.frame</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb22-24"><a href="#cb22-24" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">species =</span> sp_list[i],</span>
+<span id="cb22-25"><a href="#cb22-25" aria-hidden="true" tabindex="-1"></a>           <span class="at">variable =</span> <span class="st">"angle10_s"</span>)</span>
+<span id="cb22-26"><a href="#cb22-26" aria-hidden="true" tabindex="-1"></a>          </span>
+<span id="cb22-27"><a href="#cb22-27" aria-hidden="true" tabindex="-1"></a>    pred_overba <span class="ot">&lt;-</span> <span class="fu">ggpredict</span>(mod, <span class="at">terms =</span> <span class="st">"overba10_s [all]"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb22-28"><a href="#cb22-28" aria-hidden="true" tabindex="-1"></a>    <span class="fu">as.data.frame</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb22-29"><a href="#cb22-29" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">species =</span> sp_list[i],</span>
+<span id="cb22-30"><a href="#cb22-30" aria-hidden="true" tabindex="-1"></a>           <span class="at">variable =</span> <span class="st">"overba10_s"</span>)</span>
+<span id="cb22-31"><a href="#cb22-31" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb22-32"><a href="#cb22-32" aria-hidden="true" tabindex="-1"></a>    preds_mgcv_k8 <span class="ot">&lt;-</span> <span class="fu">rbind</span>(preds_mgcv_k8,</span>
+<span id="cb22-33"><a href="#cb22-33" aria-hidden="true" tabindex="-1"></a>                 pred_dbh,</span>
+<span id="cb22-34"><a href="#cb22-34" aria-hidden="true" tabindex="-1"></a>                 pred_soil,</span>
+<span id="cb22-35"><a href="#cb22-35" aria-hidden="true" tabindex="-1"></a>                 pred_angle,</span>
+<span id="cb22-36"><a href="#cb22-36" aria-hidden="true" tabindex="-1"></a>                 pred_overba)</span>
+<span id="cb22-37"><a href="#cb22-37" aria-hidden="true" tabindex="-1"></a>    mods_mgcv_k8[[sp_list[i]]] <span class="ot">&lt;-</span> mod</span>
+<span id="cb22-38"><a href="#cb22-38" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb22-39"><a href="#cb22-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-40"><a href="#cb22-40" aria-hidden="true" tabindex="-1"></a>checking.k8 <span class="ot">&lt;-</span> <span class="fu">data.frame</span>()</span>
+<span id="cb22-41"><a href="#cb22-41" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
+<span id="cb22-42"><a href="#cb22-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-43"><a href="#cb22-43" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_along</span>(sp_list)) {</span>
+<span id="cb22-44"><a href="#cb22-44" aria-hidden="true" tabindex="-1"></a>  tabs <span class="ot">&lt;-</span> <span class="fu">k.check</span>(mods_mgcv_k8[[i]]) <span class="sc">|&gt;</span> <span class="fu">as.data.frame</span>()</span>
+<span id="cb22-45"><a href="#cb22-45" aria-hidden="true" tabindex="-1"></a>  tabs<span class="sc">$</span>species  <span class="ot">&lt;-</span> sp_list[i]</span>
+<span id="cb22-46"><a href="#cb22-46" aria-hidden="true" tabindex="-1"></a>  tabs<span class="sc">$</span>variable <span class="ot">&lt;-</span> <span class="fu">rownames</span>(tabs)</span>
+<span id="cb22-47"><a href="#cb22-47" aria-hidden="true" tabindex="-1"></a>  tabs <span class="ot">&lt;-</span> tabs <span class="sc">|&gt;</span></span>
+<span id="cb22-48"><a href="#cb22-48" aria-hidden="true" tabindex="-1"></a>    <span class="fu">select</span>(species, variable, <span class="st">`</span><span class="at">k'</span><span class="st">`</span>, edf, <span class="st">`</span><span class="at">k-index</span><span class="st">`</span>, <span class="st">`</span><span class="at">p-value</span><span class="st">`</span>) <span class="sc">|&gt;</span></span>
+<span id="cb22-49"><a href="#cb22-49" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="st">`</span><span class="at">p-value</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">round</span>(<span class="st">`</span><span class="at">p-value</span><span class="st">`</span>, <span class="dv">4</span>))</span>
+<span id="cb22-50"><a href="#cb22-50" aria-hidden="true" tabindex="-1"></a>  checking.k8 <span class="ot">&lt;-</span> <span class="fu">rbind</span>(checking.k8, tabs) </span>
+<span id="cb22-51"><a href="#cb22-51" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb22-52"><a href="#cb22-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-53"><a href="#cb22-53" aria-hidden="true" tabindex="-1"></a>checking.k8 <span class="sc">|&gt;</span> <span class="fu">arrange</span>(variable)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>               species      variable k'      edf   k-index p-value
+s(angle10_s)      ACRU  s(angle10_s)  7 1.000011 0.9614783  0.6975
+s(angle10_s)1   CACA18  s(angle10_s)  7 1.000231 0.9396919  0.4525
+s(angle10_s)2     FAGR  s(angle10_s)  7 1.000770 0.9368362  0.6475
+s(angle10_s)3     FRPE  s(angle10_s)  7 3.647478 0.9207771  0.3450
+s(angle10_s)4     ILVE  s(angle10_s)  7 1.540989 1.1576562  0.9025
+s(angle10_s)5    LIBE3  s(angle10_s)  7 1.799486 1.0089770  0.7450
+s(angle10_s)6    LIST2  s(angle10_s)  7 3.567415 0.9250349  0.4825
+s(angle10_s)7     LITU  s(angle10_s)  7 2.955287 0.9322079  0.7125
+s(angle10_s)8     ROMU  s(angle10_s)  7 1.000059 1.1705250  0.8475
+s(angle10_s)9     VIPR  s(angle10_s)  7 1.000171 0.9217121  0.0850
+s(dbhmax_s)       ACRU   s(dbhmax_s)  7 1.001826 0.9602095  0.6675
+s(dbhmax_s)1    CACA18   s(dbhmax_s)  7 1.000221 0.9228642  0.1200
+s(dbhmax_s)2      FAGR   s(dbhmax_s)  7 1.016031 0.9404568  0.7500
+s(dbhmax_s)3      FRPE   s(dbhmax_s)  7 2.129970 0.9636950  0.7600
+s(dbhmax_s)4      ILVE   s(dbhmax_s)  7 1.821121 1.1187013  0.8200
+s(dbhmax_s)5     LIBE3   s(dbhmax_s)  7 5.346160 0.9645488  0.0075
+s(dbhmax_s)6     LIST2   s(dbhmax_s)  7 1.000023 0.9595695  0.9425
+s(dbhmax_s)7      LITU   s(dbhmax_s)  7 1.000240 0.8351013  0.0350
+s(dbhmax_s)8      ROMU   s(dbhmax_s)  7 1.000004 0.8697524  0.1425
+s(dbhmax_s)9      VIPR   s(dbhmax_s)  7 5.089575 0.8916462  0.0475
+s(overba10_s)     ACRU s(overba10_s)  7 2.395464 0.9366160  0.4750
+s(overba10_s)1  CACA18 s(overba10_s)  7 1.000220 0.9596153  0.9125
+s(overba10_s)2    FAGR s(overba10_s)  7 1.000859 0.9193303  0.1575
+s(overba10_s)3    FRPE s(overba10_s)  7 3.355989 0.9564093  0.6900
+s(overba10_s)4    ILVE s(overba10_s)  7 3.174896 0.9907347  0.4700
+s(overba10_s)5   LIBE3 s(overba10_s)  7 1.002960 0.9801407  0.0350
+s(overba10_s)6   LIST2 s(overba10_s)  7 3.326188 0.9177241  0.3675
+s(overba10_s)7    LITU s(overba10_s)  7 1.887440 0.8921300  0.3000
+s(overba10_s)8    ROMU s(overba10_s)  7 1.000002 0.9852617  0.3600
+s(overba10_s)9    VIPR s(overba10_s)  7 1.000141 0.9383337  0.1900
+s(soil_s)         ACRU     s(soil_s)  7 2.288659 1.0121344  0.9850
+s(soil_s)1      CACA18     s(soil_s)  7 1.000222 0.9493800  0.7425
+s(soil_s)2        FAGR     s(soil_s)  7 2.506698 0.9101134  0.0600
+s(soil_s)3        FRPE     s(soil_s)  7 1.934685 0.9611348  0.7150
+s(soil_s)4        ILVE     s(soil_s)  7 5.947839 1.1252593  0.8500
+s(soil_s)5       LIBE3     s(soil_s)  7 4.979515 0.9853542  0.1425
+s(soil_s)6       LIST2     s(soil_s)  7 1.000741 0.8468652  0.0100
+s(soil_s)7        LITU     s(soil_s)  7 1.403695 0.9300751  0.7400
+s(soil_s)8        ROMU     s(soil_s)  7 1.000177 0.9089658  0.2575
+s(soil_s)9        VIPR     s(soil_s)  7 4.682627 1.0338108  0.7100</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>k_compare <span class="ot">&lt;-</span> <span class="fu">left_join</span>(</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>  checking.k  <span class="sc">|&gt;</span> <span class="fu">select</span>(species, variable, edf, <span class="st">`</span><span class="at">k-index</span><span class="st">`</span>),</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>  checking.k8 <span class="sc">|&gt;</span> <span class="fu">select</span>(species, variable, edf, <span class="st">`</span><span class="at">k-index</span><span class="st">`</span>),</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"species"</span>, <span class="st">"variable"</span>),</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">suffix =</span> <span class="fu">c</span>(<span class="st">"_k4"</span>, <span class="st">"_k8"</span>)</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">diff_edf =</span> edf_k8 <span class="sc">-</span> edf_k4) <span class="sc">|&gt;</span></span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(<span class="fu">desc</span>(diff_edf))</span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>k_compare</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>   species      variable   edf_k4 k-index_k4   edf_k8 k-index_k8      diff_edf
+1     ILVE     s(soil_s) 1.000070  0.9298980 5.947839  1.1252593  4.947769e+00
+2     VIPR     s(soil_s) 1.000061  0.9904167 4.682627  1.0338108  3.682567e+00
+3    LIBE3     s(soil_s) 1.502655  0.9840130 4.979515  0.9853542  3.476860e+00
+4     VIPR   s(dbhmax_s) 1.872536  0.8712649 5.089575  0.8916462  3.217039e+00
+5     FRPE  s(angle10_s) 1.000382  0.8929762 3.647478  0.9207771  2.647096e+00
+6    LIBE3   s(dbhmax_s) 2.818090  0.9560090 5.346160  0.9645488  2.528069e+00
+7     ACRU s(overba10_s) 1.208017  0.9327363 2.395464  0.9366160  1.187447e+00
+8    LIST2  s(angle10_s) 2.522294  0.9236219 3.567415  0.9250349  1.045121e+00
+9     FRPE s(overba10_s) 2.397498  0.9504326 3.355989  0.9564093  9.584910e-01
+10   LIST2 s(overba10_s) 2.465534  0.9185581 3.326188  0.9177241  8.606542e-01
+11    FRPE     s(soil_s) 1.196954  0.9513505 1.934685  0.9611348  7.377314e-01
+12    LITU  s(angle10_s) 2.543119  0.9324146 2.955287  0.9322079  4.121678e-01
+13    ILVE s(overba10_s) 2.775187  0.9235287 3.174896  0.9907347  3.997087e-01
+14    LITU     s(soil_s) 1.048625  0.9283238 1.403695  0.9300751  3.550691e-01
+15    FAGR     s(soil_s) 2.227866  0.9100670 2.506698  0.9101134  2.788318e-01
+16    ACRU     s(soil_s) 2.081656  1.0152888 2.288659  1.0121344  2.070037e-01
+17    FRPE   s(dbhmax_s) 1.963210  0.9490030 2.129970  0.9636950  1.667596e-01
+18   LIBE3 s(overba10_s) 1.001957  0.9811324 1.002960  0.9801407  1.002814e-03
+19    FAGR  s(angle10_s) 1.000398  0.9369471 1.000770  0.9368362  3.716840e-04
+20    ROMU     s(soil_s) 1.000024  0.9089611 1.000177  0.9089658  1.531890e-04
+21  CACA18   s(dbhmax_s) 1.000130  0.9228641 1.000221  0.9228642  9.149011e-05
+22    FAGR s(overba10_s) 1.000775  0.9193380 1.000859  0.9193303  8.383030e-05
+23    LITU   s(dbhmax_s) 1.000165  0.8358301 1.000240  0.8351013  7.520479e-05
+24    ROMU  s(angle10_s) 1.000020  1.1705200 1.000059  1.1705250  3.933843e-05
+25    VIPR  s(angle10_s) 1.000136  0.9358797 1.000171  0.9217121  3.434023e-05
+26  CACA18  s(angle10_s) 1.000200  0.9396919 1.000231  0.9396919  3.020808e-05
+27  CACA18 s(overba10_s) 1.000219  0.9596153 1.000220  0.9596153  4.476179e-07
+28  CACA18     s(soil_s) 1.000223  0.9493799 1.000222  0.9493800 -4.529684e-07
+29    ROMU   s(dbhmax_s) 1.000009  0.8697501 1.000004  0.8697524 -4.736266e-06
+30    ROMU s(overba10_s) 1.000014  0.9852583 1.000002  0.9852617 -1.185718e-05
+31    VIPR s(overba10_s) 1.000154  0.9461633 1.000141  0.9383337 -1.337165e-05
+32   LIST2   s(dbhmax_s) 1.000037  0.9588154 1.000023  0.9595695 -1.443324e-05
+33    ACRU  s(angle10_s) 1.000357  0.9666110 1.000011  0.9614783 -3.464156e-04
+34    ILVE  s(angle10_s) 1.552515  1.1449113 1.540989  1.1576562 -1.152633e-02
+35    FAGR   s(dbhmax_s) 1.107911  0.9404245 1.016031  0.9404568 -9.187925e-02
+36    LITU s(overba10_s) 2.012932  0.8932326 1.887440  0.8921300 -1.254917e-01
+37    ILVE   s(dbhmax_s) 1.950642  1.1746720 1.821121  1.1187013 -1.295210e-01
+38   LIST2     s(soil_s) 1.139725  0.8506381 1.000741  0.8468652 -1.389839e-01
+39   LIBE3  s(angle10_s) 2.025790  1.0089057 1.799486  1.0089770 -2.263041e-01
+40    ACRU   s(dbhmax_s) 1.460141  0.9634568 1.001826  0.9602095 -4.583149e-01</code></pre>
+</div>
+</div>
+</section>
+<section id="comparing-visuals" class="level3">
+<h3 class="anchored" data-anchor-id="comparing-visuals">comparing visuals</h3>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="do">### Comparing visuals (k = 4 vs. k = 8)</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>lifeform_lu <span class="ot">&lt;-</span> gam_data_scale <span class="sc">%&gt;%</span></span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distinct</span>(species, lifeform) <span class="sc">%&gt;%</span></span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">species =</span> <span class="fu">as.character</span>(species))</span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>new_labs <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">angle10_s =</span> <span class="st">"Neighbourhood density"</span>,</span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">dbhmax_s  =</span> <span class="st">"DBH"</span>,</span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">overba10_s =</span> <span class="st">"Light competition"</span>,</span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">soil_s =</span> <span class="st">"Soil moisture"</span></span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb26-13"><a href="#cb26-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-14"><a href="#cb26-14" aria-hidden="true" tabindex="-1"></a>preds_compare <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(</span>
+<span id="cb26-15"><a href="#cb26-15" aria-hidden="true" tabindex="-1"></a>  preds_mgcv    <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">k =</span> <span class="st">"4"</span>),</span>
+<span id="cb26-16"><a href="#cb26-16" aria-hidden="true" tabindex="-1"></a>  preds_mgcv_k8 <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">k =</span> <span class="st">"8"</span>)</span>
+<span id="cb26-17"><a href="#cb26-17" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb26-18"><a href="#cb26-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(lifeform_lu, <span class="at">by =</span> <span class="st">"species"</span>)</span>
+<span id="cb26-19"><a href="#cb26-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-20"><a href="#cb26-20" aria-hidden="true" tabindex="-1"></a>p_shrubs_k <span class="ot">&lt;-</span> preds_compare <span class="sc">%&gt;%</span></span>
+<span id="cb26-21"><a href="#cb26-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(lifeform <span class="sc">==</span> <span class="st">"shrub"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb26-22"><a href="#cb26-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> x, <span class="at">y =</span> predicted)) <span class="sc">+</span></span>
+<span id="cb26-23"><a href="#cb26-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_ribbon</span>(<span class="fu">aes</span>(<span class="at">ymin =</span> conf.low, <span class="at">ymax =</span> conf.high, <span class="at">fill =</span> k), <span class="at">alpha =</span> <span class="fl">0.2</span>) <span class="sc">+</span></span>
+<span id="cb26-24"><a href="#cb26-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">colour =</span> k), <span class="at">linewidth =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
+<span id="cb26-25"><a href="#cb26-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_grid</span>(species <span class="sc">~</span> variable,</span>
+<span id="cb26-26"><a href="#cb26-26" aria-hidden="true" tabindex="-1"></a>             <span class="at">scales =</span> <span class="st">"free"</span>,</span>
+<span id="cb26-27"><a href="#cb26-27" aria-hidden="true" tabindex="-1"></a>             <span class="at">labeller =</span> <span class="fu">labeller</span>(<span class="at">variable =</span> new_labs)) <span class="sc">+</span></span>
+<span id="cb26-28"><a href="#cb26-28" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_bw</span>() <span class="sc">+</span></span>
+<span id="cb26-29"><a href="#cb26-29" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggtitle</span>(<span class="st">"Shrubs"</span>)</span>
+<span id="cb26-30"><a href="#cb26-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-31"><a href="#cb26-31" aria-hidden="true" tabindex="-1"></a>p_trees_k <span class="ot">&lt;-</span> preds_compare <span class="sc">%&gt;%</span></span>
+<span id="cb26-32"><a href="#cb26-32" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(lifeform <span class="sc">==</span> <span class="st">"tree"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb26-33"><a href="#cb26-33" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> x, <span class="at">y =</span> predicted)) <span class="sc">+</span></span>
+<span id="cb26-34"><a href="#cb26-34" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_ribbon</span>(<span class="fu">aes</span>(<span class="at">ymin =</span> conf.low, <span class="at">ymax =</span> conf.high, <span class="at">fill =</span> k), <span class="at">alpha =</span> <span class="fl">0.2</span>) <span class="sc">+</span></span>
+<span id="cb26-35"><a href="#cb26-35" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">colour =</span> k), <span class="at">linewidth =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
+<span id="cb26-36"><a href="#cb26-36" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_grid</span>(species <span class="sc">~</span> variable,</span>
+<span id="cb26-37"><a href="#cb26-37" aria-hidden="true" tabindex="-1"></a>             <span class="at">scales =</span> <span class="st">"free"</span>,</span>
+<span id="cb26-38"><a href="#cb26-38" aria-hidden="true" tabindex="-1"></a>             <span class="at">labeller =</span> <span class="fu">labeller</span>(<span class="at">variable =</span> new_labs)) <span class="sc">+</span></span>
+<span id="cb26-39"><a href="#cb26-39" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_bw</span>() <span class="sc">+</span></span>
+<span id="cb26-40"><a href="#cb26-40" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggtitle</span>(<span class="st">"Trees"</span>)</span>
+<span id="cb26-41"><a href="#cb26-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-42"><a href="#cb26-42" aria-hidden="true" tabindex="-1"></a>p_shrubs_k <span class="sc">+</span> p_trees_k <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">heights =</span> <span class="fu">c</span>(<span class="fl">0.6</span>, <span class="dv">1</span>), <span class="at">guides =</span> <span class="st">"collect"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-11-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Comparison of k=4 and k=8 in all species and variables. Results in direction and form stay mostly the same for 8 out of 10 species. LIBE3 DBH diverges at high DBH values where data are sparse. ROMU and ILVE are not robust to the choice of k, likely due to small sample size. We proceed with k=4, because it caps overfitting in species with small sample size.</p>
+</section>
+<section id="checking-concurvity" class="level3">
+<h3 class="anchored" data-anchor-id="checking-concurvity">Checking concurvity</h3>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="fu">concurvity</span>(mods_mgcv[[<span class="dv">1</span>]], <span class="at">full =</span> <span class="cn">TRUE</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>                 para s(dbhmax_s)  s(soil_s) s(angle10_s) s(overba10_s)
+worst    1.787225e-25   0.3379284 0.21613412    0.3076619     0.4806671
+observed 1.787225e-25   0.3299739 0.08960871    0.1939140     0.4054728
+estimate 1.787225e-25   0.3015649 0.16342239    0.1508822     0.2808738</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>conc.table <span class="ot">&lt;-</span> <span class="fu">data.frame</span>()</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_along</span>(sp_list)) {</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>  tabs <span class="ot">&lt;-</span> <span class="fu">concurvity</span>(mods_mgcv[[i]], <span class="at">full =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span> <span class="fu">t</span>() <span class="sc">|&gt;</span> <span class="fu">as.data.frame</span>()</span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>  tabs<span class="sc">$</span>species  <span class="ot">&lt;-</span> sp_list[i]</span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>  tabs<span class="sc">$</span>variable <span class="ot">&lt;-</span> <span class="fu">rownames</span>(tabs)</span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>  tabs <span class="ot">&lt;-</span> tabs <span class="sc">|&gt;</span></span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">filter</span>(variable <span class="sc">!=</span> <span class="st">"para"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">select</span>(species, variable, worst, observed, estimate)</span>
+<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a>  conc.table <span class="ot">&lt;-</span> <span class="fu">rbind</span>(conc.table, tabs)</span>
+<span id="cb29-11"><a href="#cb29-11" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb29-12"><a href="#cb29-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-13"><a href="#cb29-13" aria-hidden="true" tabindex="-1"></a><span class="fu">rownames</span>(conc.table) <span class="ot">&lt;-</span> <span class="cn">NULL</span></span>
+<span id="cb29-14"><a href="#cb29-14" aria-hidden="true" tabindex="-1"></a>conc.table <span class="sc">|&gt;</span> <span class="fu">arrange</span>(<span class="fu">desc</span>(worst))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>   species      variable      worst   observed   estimate
+1     ROMU  s(angle10_s) 0.74113128 0.25095470 0.21437291
+2     ROMU     s(soil_s) 0.62570930 0.20160664 0.20354630
+3     FRPE s(overba10_s) 0.57304023 0.29635318 0.44397770
+4     FRPE  s(angle10_s) 0.55706604 0.46322994 0.35833958
+5     VIPR  s(angle10_s) 0.54246364 0.47646378 0.37326067
+6     ROMU s(overba10_s) 0.53377390 0.49279819 0.45821225
+7     LITU s(overba10_s) 0.50943413 0.44226999 0.30308115
+8     VIPR s(overba10_s) 0.50812601 0.44589602 0.35433404
+9     ACRU s(overba10_s) 0.48066713 0.40547280 0.28087381
+10    LITU   s(dbhmax_s) 0.46834072 0.43552439 0.38693345
+11   LIBE3 s(overba10_s) 0.45678997 0.42131845 0.32032079
+12   LIBE3  s(angle10_s) 0.43536626 0.43014796 0.28512045
+13    ILVE s(overba10_s) 0.41552318 0.22800447 0.37241636
+14    FRPE   s(dbhmax_s) 0.41315737 0.11632675 0.34181958
+15    FAGR  s(angle10_s) 0.40451511 0.29679642 0.20020895
+16   LIST2 s(overba10_s) 0.40358996 0.25286789 0.21794391
+17  CACA18  s(angle10_s) 0.40111376 0.33150515 0.24431279
+18  CACA18 s(overba10_s) 0.40038715 0.38047588 0.30667280
+19    ILVE  s(angle10_s) 0.39154018 0.15115508 0.26889828
+20    FAGR s(overba10_s) 0.38955858 0.33365239 0.21712942
+21    ILVE     s(soil_s) 0.36099751 0.10920149 0.13349380
+22    VIPR     s(soil_s) 0.34598407 0.31287298 0.31395239
+23    ROMU   s(dbhmax_s) 0.34525869 0.20967422 0.17074151
+24    FRPE     s(soil_s) 0.34188122 0.26156005 0.20565586
+25    ACRU   s(dbhmax_s) 0.33792838 0.32997393 0.30156493
+26   LIST2  s(angle10_s) 0.33269995 0.21491782 0.23797435
+27    ACRU  s(angle10_s) 0.30766190 0.19391404 0.15088223
+28    LITU  s(angle10_s) 0.30445383 0.19121757 0.25106090
+29   LIST2   s(dbhmax_s) 0.23084149 0.22226582 0.21874251
+30    ILVE   s(dbhmax_s) 0.22768614 0.22221428 0.22211553
+31    ACRU     s(soil_s) 0.21613412 0.08960871 0.16342239
+32   LIST2     s(soil_s) 0.21530156 0.21035037 0.20674386
+33    LITU     s(soil_s) 0.16814794 0.15563709 0.14167104
+34    VIPR   s(dbhmax_s) 0.11958989 0.06360190 0.06807300
+35  CACA18     s(soil_s) 0.11026876 0.10244410 0.10303613
+36  CACA18   s(dbhmax_s) 0.08216555 0.07252508 0.06462497
+37   LIBE3     s(soil_s) 0.07519844 0.06198601 0.06705547
+38    FAGR   s(dbhmax_s) 0.06991001 0.05929865 0.05394084
+39    FAGR     s(soil_s) 0.03709867 0.02950250 0.03138633
+40   LIBE3   s(dbhmax_s) 0.02354538 0.02151541 0.02102967</code></pre>
+</div>
+</div>
+<section id="checking-romu" class="level4">
+<h4 class="anchored" data-anchor-id="checking-romu">Checking ROMU</h4>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">concurvity</span>(mods_mgcv<span class="sc">$</span>ROMU, <span class="at">full =</span> <span class="cn">FALSE</span>)<span class="sc">$</span>worst, <span class="dv">2</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>              para s(dbhmax_s) s(soil_s) s(angle10_s) s(overba10_s)
+para             1        0.00      0.00         0.00          0.00
+s(dbhmax_s)      0        1.00      0.21         0.07          0.16
+s(soil_s)        0        0.21      1.00         0.60          0.25
+s(angle10_s)     0        0.07      0.60         1.00          0.42
+s(overba10_s)    0        0.16      0.25         0.42          1.00</code></pre>
+</div>
+</div>
+<p>Maximum concurvity (worst) was 0.74 (R. multiflora, neighbourhood density), mainly due to overlap with soil moisture (pairwise 0.60). The observed and estimated concurvity were considerably lower (0.25 and 0.21). The only significant term in R. multiflora (size) showed little overlap with the other predictors (pairwise ≤ 0.21). Therefore, no changes to the model were made.</p>
+</section>
+</section>
+</section>
+<section id="checking-residuals" class="level2">
+<h2 class="anchored" data-anchor-id="checking-residuals">Checking Residuals</h2>
+<section id="general-model" class="level3">
+<h3 class="anchored" data-anchor-id="general-model">General Model</h3>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_along</span>(sp_list)){</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>  res <span class="ot">=</span><span class="fu">simulateResiduals</span>(mods_mgcv[[i]])</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">plotResiduals</span>(res, <span class="at">main=</span><span class="fu">names</span>(mods_mgcv)[i], <span class="at">quantreg =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Registered S3 method overwritten by 'mgcViz':
+  method from   
+  +.gg   ggplot2</code></pre>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-14-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>DHARMa:testOutliers with type = binomial may have inflated Type I error rates for integer-valued distributions. To get a more exact result, it is recommended to re-run testOutliers with type = 'bootstrap'. See ?testOutliers for details</code></pre>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-14-2.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-14-3.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>DHARMa:testOutliers with type = binomial may have inflated Type I error rates for integer-valued distributions. To get a more exact result, it is recommended to re-run testOutliers with type = 'bootstrap'. See ?testOutliers for details</code></pre>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-14-4.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-14-5.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-14-6.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-14-7.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-14-8.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-14-9.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-14-10.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="dbh_max" class="level3">
+<h3 class="anchored" data-anchor-id="dbh_max">dbh_max</h3>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_along</span>(sp_list)){</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>  res <span class="ot">=</span><span class="fu">simulateResiduals</span>(mods_mgcv[[i]])</span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>  dat_sp <span class="ot">&lt;-</span> gam_data_scale <span class="sc">%&gt;%</span> <span class="fu">filter</span>(species <span class="sc">==</span> sp_list[i])</span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">plotResiduals</span>(res,<span class="at">form=</span> dat_sp<span class="sc">$</span>dbhmax_s, <span class="at">main=</span><span class="fu">names</span>(mods_mgcv)[i], <span class="at">quantreg =</span> <span class="cn">TRUE</span>, <span class="at">rank =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb37-7"><a href="#cb37-7" aria-hidden="true" tabindex="-1"></a>}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-15-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>DHARMa:testOutliers with type = binomial may have inflated Type I error rates for integer-valued distributions. To get a more exact result, it is recommended to re-run testOutliers with type = 'bootstrap'. See ?testOutliers for details</code></pre>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-15-2.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-15-3.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>DHARMa:testOutliers with type = binomial may have inflated Type I error rates for integer-valued distributions. To get a more exact result, it is recommended to re-run testOutliers with type = 'bootstrap'. See ?testOutliers for details</code></pre>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-15-4.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-15-5.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-15-6.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-15-7.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-15-8.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-15-9.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-15-10.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="neighborhood-density" class="level3">
+<h3 class="anchored" data-anchor-id="neighborhood-density">neighborhood density</h3>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_along</span>(sp_list)){</span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a>  res <span class="ot">=</span><span class="fu">simulateResiduals</span>(mods_mgcv[[i]])</span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a>  dat_sp <span class="ot">&lt;-</span> gam_data_scale <span class="sc">%&gt;%</span> <span class="fu">filter</span>(species <span class="sc">==</span> sp_list[i])</span>
+<span id="cb40-5"><a href="#cb40-5" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb40-6"><a href="#cb40-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">plotResiduals</span>(res,<span class="at">form=</span> dat_sp<span class="sc">$</span>angle10_s, <span class="at">main=</span><span class="fu">names</span>(mods_mgcv)[i], <span class="at">quantreg =</span> <span class="cn">TRUE</span>, <span class="at">rank =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb40-7"><a href="#cb40-7" aria-hidden="true" tabindex="-1"></a>}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-16-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>DHARMa:testOutliers with type = binomial may have inflated Type I error rates for integer-valued distributions. To get a more exact result, it is recommended to re-run testOutliers with type = 'bootstrap'. See ?testOutliers for details</code></pre>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-16-2.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-16-3.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>DHARMa:testOutliers with type = binomial may have inflated Type I error rates for integer-valued distributions. To get a more exact result, it is recommended to re-run testOutliers with type = 'bootstrap'. See ?testOutliers for details</code></pre>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-16-4.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-16-5.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-16-6.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-16-7.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-16-8.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-16-9.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-16-10.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="light-competiton" class="level3">
+<h3 class="anchored" data-anchor-id="light-competiton">light competiton</h3>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb43"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_along</span>(sp_list)){</span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>  res <span class="ot">=</span><span class="fu">simulateResiduals</span>(mods_mgcv[[i]])</span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a>  dat_sp <span class="ot">&lt;-</span> gam_data_scale <span class="sc">%&gt;%</span> <span class="fu">filter</span>(species <span class="sc">==</span> sp_list[i])</span>
+<span id="cb43-5"><a href="#cb43-5" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb43-6"><a href="#cb43-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">plotResiduals</span>(res,<span class="at">form=</span> dat_sp<span class="sc">$</span>overba10_s, <span class="at">main=</span><span class="fu">names</span>(mods_mgcv)[i], <span class="at">quantreg =</span> <span class="cn">TRUE</span>, <span class="at">rank =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb43-7"><a href="#cb43-7" aria-hidden="true" tabindex="-1"></a>}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-17-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>DHARMa:testOutliers with type = binomial may have inflated Type I error rates for integer-valued distributions. To get a more exact result, it is recommended to re-run testOutliers with type = 'bootstrap'. See ?testOutliers for details</code></pre>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-17-2.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-17-3.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>DHARMa:testOutliers with type = binomial may have inflated Type I error rates for integer-valued distributions. To get a more exact result, it is recommended to re-run testOutliers with type = 'bootstrap'. See ?testOutliers for details</code></pre>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-17-4.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-17-5.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-17-6.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-17-7.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-17-8.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-17-9.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-17-10.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="soil-mositure" class="level3">
+<h3 class="anchored" data-anchor-id="soil-mositure">soil mositure</h3>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb46"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_along</span>(sp_list)){</span>
+<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a>  res <span class="ot">=</span><span class="fu">simulateResiduals</span>(mods_mgcv[[i]])</span>
+<span id="cb46-3"><a href="#cb46-3" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb46-4"><a href="#cb46-4" aria-hidden="true" tabindex="-1"></a>  dat_sp <span class="ot">&lt;-</span> gam_data_scale <span class="sc">%&gt;%</span> <span class="fu">filter</span>(species <span class="sc">==</span> sp_list[i])</span>
+<span id="cb46-5"><a href="#cb46-5" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb46-6"><a href="#cb46-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">plotResiduals</span>(res,<span class="at">form=</span> dat_sp<span class="sc">$</span>soil_s, <span class="at">main=</span><span class="fu">names</span>(mods_mgcv)[i], <span class="at">quantreg =</span> <span class="cn">TRUE</span>, <span class="at">rank =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb46-7"><a href="#cb46-7" aria-hidden="true" tabindex="-1"></a>}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-18-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>DHARMa:testOutliers with type = binomial may have inflated Type I error rates for integer-valued distributions. To get a more exact result, it is recommended to re-run testOutliers with type = 'bootstrap'. See ?testOutliers for details</code></pre>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-18-2.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-18-3.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>DHARMa:testOutliers with type = binomial may have inflated Type I error rates for integer-valued distributions. To get a more exact result, it is recommended to re-run testOutliers with type = 'bootstrap'. See ?testOutliers for details</code></pre>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-18-4.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-18-5.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-18-6.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-18-7.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-18-8.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-18-9.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-18-10.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="checking-spatial-autocorrelation" class="level2">
+<h2 class="anchored" data-anchor-id="checking-spatial-autocorrelation">Checking Spatial Autocorrelation</h2>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb49"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
+<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a>spatTests <span class="ot">&lt;-</span> <span class="fu">list</span>()</span>
+<span id="cb49-3"><a href="#cb49-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb49-4"><a href="#cb49-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_along</span>(sp_list)) {</span>
+<span id="cb49-5"><a href="#cb49-5" aria-hidden="true" tabindex="-1"></a>  dat_sp <span class="ot">&lt;-</span> gam_data_scale <span class="sc">%&gt;%</span></span>
+<span id="cb49-6"><a href="#cb49-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">filter</span>(species <span class="sc">==</span> sp_list[i])</span>
+<span id="cb49-7"><a href="#cb49-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb49-8"><a href="#cb49-8" aria-hidden="true" tabindex="-1"></a>  res <span class="ot">&lt;-</span> <span class="fu">simulateResiduals</span>(mods_mgcv[[i]])</span>
+<span id="cb49-9"><a href="#cb49-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb49-10"><a href="#cb49-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">stopifnot</span>(<span class="fu">length</span>(res<span class="sc">$</span>scaledResiduals) <span class="sc">==</span> <span class="fu">nrow</span>(dat_sp))</span>
+<span id="cb49-11"><a href="#cb49-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb49-12"><a href="#cb49-12" aria-hidden="true" tabindex="-1"></a>  spatTests[[sp_list[i]]] <span class="ot">&lt;-</span> <span class="fu">testSpatialAutocorrelation</span>(</span>
+<span id="cb49-13"><a href="#cb49-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">simulationOutput =</span> res,</span>
+<span id="cb49-14"><a href="#cb49-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="fu">jitter</span>(dat_sp<span class="sc">$</span>gx, <span class="at">amount =</span> <span class="fl">0.001</span>),</span>
+<span id="cb49-15"><a href="#cb49-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="fu">jitter</span>(dat_sp<span class="sc">$</span>gy, <span class="at">amount =</span> <span class="fl">0.001</span>),</span>
+<span id="cb49-16"><a href="#cb49-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">plot =</span> <span class="cn">TRUE</span></span>
+<span id="cb49-17"><a href="#cb49-17" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb49-18"><a href="#cb49-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mtext</span>(sp_list[i], <span class="at">side =</span> <span class="dv">3</span>, <span class="at">line =</span> <span class="fl">0.3</span>, <span class="at">font =</span> <span class="dv">2</span>)</span>
+<span id="cb49-19"><a href="#cb49-19" aria-hidden="true" tabindex="-1"></a>}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-19-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-19-2.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-19-3.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-19-4.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-19-5.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-19-6.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-19-7.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-19-8.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-19-9.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-19-10.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Creating table with Moran’s I</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb50"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a>moran_table <span class="ot">&lt;-</span> <span class="fu">map_dfr</span>(sp_list, <span class="cf">function</span>(sp) {</span>
+<span id="cb50-2"><a href="#cb50-2" aria-hidden="true" tabindex="-1"></a>  test <span class="ot">&lt;-</span> spatTests[[sp]]</span>
+<span id="cb50-3"><a href="#cb50-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(</span>
+<span id="cb50-4"><a href="#cb50-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">species  =</span> sp,</span>
+<span id="cb50-5"><a href="#cb50-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">n        =</span> <span class="fu">sum</span>(gam_data_scale<span class="sc">$</span>species <span class="sc">==</span> sp),</span>
+<span id="cb50-6"><a href="#cb50-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">observed =</span> <span class="fu">round</span>(test<span class="sc">$</span>statistic[<span class="st">"observed"</span>], <span class="dv">5</span>),</span>
+<span id="cb50-7"><a href="#cb50-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">expected =</span> <span class="fu">round</span>(test<span class="sc">$</span>statistic[<span class="st">"expected"</span>], <span class="dv">5</span>),</span>
+<span id="cb50-8"><a href="#cb50-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">sd       =</span> <span class="fu">round</span>(test<span class="sc">$</span>statistic[<span class="st">"sd"</span>], <span class="dv">5</span>),</span>
+<span id="cb50-9"><a href="#cb50-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">p.value  =</span> <span class="fu">ifelse</span>(test<span class="sc">$</span>p.value <span class="sc">&lt;</span> <span class="fl">0.001</span>, <span class="st">"&lt; 0.001"</span>,</span>
+<span id="cb50-10"><a href="#cb50-10" aria-hidden="true" tabindex="-1"></a>                      <span class="fu">as.character</span>(<span class="fu">round</span>(test<span class="sc">$</span>p.value, <span class="dv">4</span>)))</span>
+<span id="cb50-11"><a href="#cb50-11" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb50-12"><a href="#cb50-12" aria-hidden="true" tabindex="-1"></a>}) </span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section>
+<section id="save-final-models-after-diagnostics" class="level2">
+<h2 class="anchored" data-anchor-id="save-final-models-after-diagnostics">Save final models (after diagnostics)</h2>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb51"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(mods_mgcv, <span class="fu">here</span>(<span class="st">"output"</span>, <span class="st">"models"</span>, <span class="st">"mods_mgcv.rds"</span>))</span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(gam_data_scale, <span class="fu">here</span>(<span class="st">"data"</span>, <span class="st">"clean"</span>, <span class="st">"gam_data_scale.rds"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section>
+<section id="plotting-gam" class="level2">
+<h2 class="anchored" data-anchor-id="plotting-gam">plotting GAM</h2>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb52"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a><span class="co"># getting info which species is significant</span></span>
+<span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a>sig_mgcv <span class="ot">&lt;-</span> edf.table_mgcv <span class="sc">%&gt;%</span></span>
+<span id="cb52-3"><a href="#cb52-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb52-4"><a href="#cb52-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">variable   =</span> <span class="fu">gsub</span>(<span class="st">"s</span><span class="sc">\\</span><span class="st">(|</span><span class="sc">\\</span><span class="st">)"</span>, <span class="st">""</span>, variable),  <span class="co"># "s(dbhmax_s)" → "dbhmax_s"</span></span>
+<span id="cb52-5"><a href="#cb52-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">significant =</span> <span class="st">`</span><span class="at">p-value</span><span class="st">`</span> <span class="sc">&lt;</span> <span class="fl">0.05</span></span>
+<span id="cb52-6"><a href="#cb52-6" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">%&gt;%</span></span>
+<span id="cb52-7"><a href="#cb52-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(species, variable, significant)</span>
+<span id="cb52-8"><a href="#cb52-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb52-9"><a href="#cb52-9" aria-hidden="true" tabindex="-1"></a>preds_mgcv2 <span class="ot">&lt;-</span> preds_mgcv <span class="sc">%&gt;%</span></span>
+<span id="cb52-10"><a href="#cb52-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(sig_mgcv, <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"species"</span>, <span class="st">"variable"</span>))</span>
+<span id="cb52-11"><a href="#cb52-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb52-12"><a href="#cb52-12" aria-hidden="true" tabindex="-1"></a>preds_mgcv2 <span class="ot">&lt;-</span> preds_mgcv2 <span class="sc">%&gt;%</span></span>
+<span id="cb52-13"><a href="#cb52-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(lifeform_lu, <span class="at">by =</span> <span class="st">"species"</span>)</span>
+<span id="cb52-14"><a href="#cb52-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb52-15"><a href="#cb52-15" aria-hidden="true" tabindex="-1"></a>p_shrubs <span class="ot">&lt;-</span> preds_mgcv2<span class="sc">%&gt;%</span></span>
+<span id="cb52-16"><a href="#cb52-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(lifeform <span class="sc">==</span> <span class="st">"shrub"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb52-17"><a href="#cb52-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> x, <span class="at">y =</span> predicted)) <span class="sc">+</span></span>
+<span id="cb52-18"><a href="#cb52-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">linetype =</span> significant), <span class="at">linewidth =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
+<span id="cb52-19"><a href="#cb52-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_linetype_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">"TRUE"</span> <span class="ot">=</span> <span class="st">"solid"</span>, <span class="st">"FALSE"</span> <span class="ot">=</span> <span class="st">"dashed"</span>)) <span class="sc">+</span></span>
+<span id="cb52-20"><a href="#cb52-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_grid</span>(species <span class="sc">~</span> variable,</span>
+<span id="cb52-21"><a href="#cb52-21" aria-hidden="true" tabindex="-1"></a>             <span class="at">scales =</span> <span class="st">"free"</span>,</span>
+<span id="cb52-22"><a href="#cb52-22" aria-hidden="true" tabindex="-1"></a>             <span class="at">labeller =</span> <span class="fu">labeller</span>(<span class="at">variable =</span> new_labs)) <span class="sc">+</span></span>
+<span id="cb52-23"><a href="#cb52-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_bw</span>() <span class="sc">+</span></span>
+<span id="cb52-24"><a href="#cb52-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggtitle</span>(<span class="st">"Shrubs"</span>)</span>
+<span id="cb52-25"><a href="#cb52-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb52-26"><a href="#cb52-26" aria-hidden="true" tabindex="-1"></a>p_trees <span class="ot">&lt;-</span> preds_mgcv2<span class="sc">%&gt;%</span></span>
+<span id="cb52-27"><a href="#cb52-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(lifeform <span class="sc">==</span> <span class="st">"tree"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb52-28"><a href="#cb52-28" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> x, <span class="at">y =</span> predicted)) <span class="sc">+</span></span>
+<span id="cb52-29"><a href="#cb52-29" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">linetype =</span> significant), <span class="at">linewidth =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
+<span id="cb52-30"><a href="#cb52-30" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_linetype_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">"TRUE"</span> <span class="ot">=</span> <span class="st">"solid"</span>, <span class="st">"FALSE"</span> <span class="ot">=</span> <span class="st">"dashed"</span>)) <span class="sc">+</span></span>
+<span id="cb52-31"><a href="#cb52-31" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_grid</span>(species <span class="sc">~</span> variable,</span>
+<span id="cb52-32"><a href="#cb52-32" aria-hidden="true" tabindex="-1"></a>             <span class="at">scales =</span> <span class="st">"free"</span>,</span>
+<span id="cb52-33"><a href="#cb52-33" aria-hidden="true" tabindex="-1"></a>             <span class="at">labeller =</span> <span class="fu">labeller</span>(<span class="at">variable =</span> new_labs)) <span class="sc">+</span></span>
+<span id="cb52-34"><a href="#cb52-34" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_bw</span>() <span class="sc">+</span></span>
+<span id="cb52-35"><a href="#cb52-35" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggtitle</span>(<span class="st">"Trees"</span>)</span>
+<span id="cb52-36"><a href="#cb52-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb52-37"><a href="#cb52-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb52-38"><a href="#cb52-38" aria-hidden="true" tabindex="-1"></a>p_combined <span class="ot">&lt;-</span> p_shrubs <span class="sc">+</span> p_trees <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">heights =</span> <span class="fu">c</span>(<span class="fl">0.6</span>,<span class="dv">1</span>))</span>
+<span id="cb52-39"><a href="#cb52-39" aria-hidden="true" tabindex="-1"></a>p_combined</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="07_gam_files/figure-html/unnamed-chunk-22-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb53"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a><span class="co"># mean and SD used for scaling (over all 10 species), to back-transform x</span></span>
+<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a>scale_params <span class="ot">&lt;-</span> <span class="fu">tibble</span>(</span>
+<span id="cb53-3"><a href="#cb53-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">variable =</span> <span class="fu">c</span>(<span class="st">"dbhmax_s"</span>, <span class="st">"soil_s"</span>, <span class="st">"angle10_s"</span>, <span class="st">"overba10_s"</span>),</span>
+<span id="cb53-4"><a href="#cb53-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">mean =</span> <span class="fu">c</span>(<span class="fu">mean</span>(gam_data<span class="sc">$</span>dbh_max, <span class="at">na.rm =</span> <span class="cn">TRUE</span>),</span>
+<span id="cb53-5"><a href="#cb53-5" aria-hidden="true" tabindex="-1"></a>           <span class="fu">mean</span>(gam_data<span class="sc">$</span>soil.moist, <span class="at">na.rm =</span> <span class="cn">TRUE</span>),</span>
+<span id="cb53-6"><a href="#cb53-6" aria-hidden="true" tabindex="-1"></a>           <span class="fu">mean</span>(gam_data<span class="sc">$</span>all_angle_sum10, <span class="at">na.rm =</span> <span class="cn">TRUE</span>),</span>
+<span id="cb53-7"><a href="#cb53-7" aria-hidden="true" tabindex="-1"></a>           <span class="fu">mean</span>(gam_data<span class="sc">$</span>over_ba10, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)),</span>
+<span id="cb53-8"><a href="#cb53-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">sd   =</span> <span class="fu">c</span>(<span class="fu">sd</span>(gam_data<span class="sc">$</span>dbh_max, <span class="at">na.rm =</span> <span class="cn">TRUE</span>),</span>
+<span id="cb53-9"><a href="#cb53-9" aria-hidden="true" tabindex="-1"></a>           <span class="fu">sd</span>(gam_data<span class="sc">$</span>soil.moist, <span class="at">na.rm =</span> <span class="cn">TRUE</span>),</span>
+<span id="cb53-10"><a href="#cb53-10" aria-hidden="true" tabindex="-1"></a>           <span class="fu">sd</span>(gam_data<span class="sc">$</span>all_angle_sum10, <span class="at">na.rm =</span> <span class="cn">TRUE</span>),</span>
+<span id="cb53-11"><a href="#cb53-11" aria-hidden="true" tabindex="-1"></a>           <span class="fu">sd</span>(gam_data<span class="sc">$</span>over_ba10, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)))</span>
+<span id="cb53-12"><a href="#cb53-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb53-13"><a href="#cb53-13" aria-hidden="true" tabindex="-1"></a><span class="co"># check: back-transformation reproduces the original values</span></span>
+<span id="cb53-14"><a href="#cb53-14" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">isTRUE</span>(<span class="fu">all.equal</span>(gam_data_scale<span class="sc">$</span>dbhmax_s <span class="sc">*</span> scale_params<span class="sc">$</span>sd[<span class="dv">1</span>] <span class="sc">+</span> scale_params<span class="sc">$</span>mean[<span class="dv">1</span>],</span>
+<span id="cb53-15"><a href="#cb53-15" aria-hidden="true" tabindex="-1"></a>                           gam_data<span class="sc">$</span>dbh_max)))</span>
+<span id="cb53-16"><a href="#cb53-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb53-17"><a href="#cb53-17" aria-hidden="true" tabindex="-1"></a>preds_out <span class="ot">&lt;-</span> preds_mgcv2 <span class="sc">%&gt;%</span></span>
+<span id="cb53-18"><a href="#cb53-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(scale_params, <span class="at">by =</span> <span class="st">"variable"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb53-19"><a href="#cb53-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">x_orig =</span> x <span class="sc">*</span> sd <span class="sc">+</span> mean) <span class="sc">%&gt;%</span></span>
+<span id="cb53-20"><a href="#cb53-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(<span class="sc">-</span>mean, <span class="sc">-</span>sd)</span>
+<span id="cb53-21"><a href="#cb53-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb53-22"><a href="#cb53-22" aria-hidden="true" tabindex="-1"></a><span class="fu">write_csv</span>(preds_out,      <span class="fu">here</span>(<span class="st">"output"</span>, <span class="st">"tables"</span>, <span class="st">"gam_preds.csv"</span>))</span>
+<span id="cb53-23"><a href="#cb53-23" aria-hidden="true" tabindex="-1"></a><span class="fu">write_csv</span>(edf.table_mgcv, <span class="fu">here</span>(<span class="st">"output"</span>, <span class="st">"tables"</span>, <span class="st">"gam_smooth_terms.csv"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+        const codeEl = trigger.previousElementSibling.cloneNode(true);
+        for (const childEl of codeEl.children) {
+          if (isCodeAnnotation(childEl)) {
+            childEl.remove();
+          }
+        }
+        return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

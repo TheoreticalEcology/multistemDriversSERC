@@ -2,7 +2,11 @@
 title: "GAM Models - Multistem Drivers at SERC"
 author: "Oscar Trautner"
 date: today
-format: html
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: right
 editor: visual
 ---
 
@@ -11,6 +15,7 @@ editor: visual
 ```{r}
 library(tidyverse)
 library(here)
+here::i_am("scripts/07_gam.qmd")
 library(gamm4)
 library(ggeffects)
 library(patchwork)
@@ -310,7 +315,9 @@ for (i in seq_along(sp_list)) {
 rownames(conc.table) <- NULL
 conc.table |> arrange(desc(worst))
 ```
-#### Checking ROMU 
+
+#### Checking ROMU
+
 ```{r}
 round(concurvity(mods_mgcv$ROMU, full = FALSE)$worst, 2)
 ```
