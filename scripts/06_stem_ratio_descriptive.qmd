@@ -2,7 +2,11 @@
 title: "Relative size of the second stem in multi-stemmed shrubs and trees"
 author: "Melina Leite and Oscar Trautner"
 date: today
-format: html
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: right
 editor: visual
 embed-resources: true
 execute:
@@ -21,7 +25,6 @@ Describe whether the stems of multi-stemmed individuals are of similar size or w
 - *Trees*: one main trunk plus smaller secondary stems, so stems should be of **different sizes**.
 
 The analysis is descriptive: medians and interquartile ranges per main-stem size class, (1) pooled within shrubs and within trees, and (2) per species.
- 
 
 ## Metric and the census threshold
 
@@ -47,7 +50,6 @@ here::i_am("scripts/06_stem_ratio_descriptive.qmd")
 library(tidyverse)
 ```
 
-
 ```{r settings}
 # 11 species with at least 20 multi-stemmed individuals
 sps <- c("ILVE", "LIBE3", "LIGUS2", "ROMU", "VIPR",            # shrubs
@@ -65,7 +67,6 @@ short_name <- \(x) if_else(grepl(" sp\\.$", x), x, sub("^(\\w)\\w* ", "\\1. ", x
 # "[20,30)" -> "20-30"
 class_label <- \(x) sub("^\\[(\\d+),(\\d+)\\)$", "\\1-\\2", x)
 ```
-
 
 ## Data
 
@@ -98,7 +99,6 @@ ms %>% count(lifeform, lab, name = "n_multi")
 
 ## 1. Per species
 
-
 ```{r species-table}
 by_class_sp <- ms %>%
   filter(D < max(classes_sp)) %>%
@@ -125,7 +125,6 @@ by_class_sp %>%
   pivot_wider(names_from = D_class, values_from = cell, values_fill = "- [0]") %>%
   arrange(lifeform, lab)
 ```
-
 
 ```{r species-fig}
 #| fig-width: 7
@@ -172,9 +171,7 @@ p_class_sp
 
 Sample sizes are too small for most of the species to allow comparisons.
 
-
 ## 2. Per life form (shrubs and trees)
-
 
 ```{r pooled-table}
 by_class <- ms %>%
@@ -193,7 +190,6 @@ by_class <- ms %>%
 
 by_class %>% mutate(across(where(is.double), \(x) round(x, 2)))
 ```
-
 
 ```{r pooled-fig}
 #| fig-width: 5.5
@@ -235,4 +231,3 @@ diff_pooled
 There is a tendency that these mean differences ir r between trees and shrubs increase with size class.
 
 However, bear in mind that these differences are mostly governed by the most common shrubs and tree species.
-

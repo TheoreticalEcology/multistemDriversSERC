@@ -2,7 +2,11 @@
 title: "Descriptive Results - SERC Multistem"
 author: "Oscar Trautner"
 date: today
-format: html
+format: 
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: right
 editor: visual
 embed-resources: true
 execute:
@@ -231,7 +235,6 @@ ggplot(rank_summary, aes(x = stem_rank, y = mean_dbh,
   theme_bw()
 ```
 
-
 ```{r}
 ggplot(rank_summary, aes(x = stem_rank, y = median_dbh,
                             group = speciesname, color = speciesname)) +
@@ -243,7 +246,6 @@ ggplot(rank_summary, aes(x = stem_rank, y = median_dbh,
   labs(x = "Stem rank within individual", y = "Mean DBH (mm)", color = NULL) +
   theme_bw()
 ```
-
 
 # Proportion of multi-stemmed individuals vs. species maximum size
 
