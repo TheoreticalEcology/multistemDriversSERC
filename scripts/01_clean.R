@@ -45,6 +45,9 @@ stem$status[stem$status == "stem dead"] = "D"
 stem$status[stem$status == "broken below"] = "D"
 table(stem$status, useNA = "always")
 
+# living individuals in census 1 (before any exclusion)
+n_distinct(stem$treeID[stem$status == "A"])
+
 # save date as.Date 
 stem$date <- as.Date(stem$date)
 
@@ -55,12 +58,14 @@ stem$dbh <- stem$dbh * 10
 # Exclude stems with DBH < 10 mm (census threshold of the ForestGEO protocol)
 # and stems with missing DBH (n = 1)
 stem <- stem %>% filter(dbh >= 10)
+n_distinct(stem$treeID[stem$status == "A"])   # living individuals after DBH filter
 
 # calculate ba
 stem$ba <- pi * ((stem$dbh / 1000) / 2)^2
 
 # exclude missing coordinates
 stem <- stem %>% filter(!is.na(gx), !is.na(gy))
+n_distinct(stem$treeID[stem$status == "A"])   # living individuals after coordinate filter
 
 # stemID and treeID as character
 stem <- stem %>% mutate(stemID = as.character(stemID),
@@ -68,6 +73,9 @@ stem <- stem %>% mutate(stemID = as.character(stemID),
 
 # unidentified species to NA
 stem$sp[stem$sp %in% c("UNKN", "UNK3")] <- NA
+
+# living species in census 1 (before any exclusion)
+n_distinct(stem$sp[stem$status == "A"], na.rm = TRUE)
 
 # Life form 
 # life forms from species_traits (TRY, most common classification)
@@ -103,11 +111,10 @@ stopifnot(!any(is.na(stem$lifeform[!is.na(stem$sp)])))
 stem %>% filter(lifeform == "liana") %>% distinct(sp)
 
 
-# number of stems / individuals removed (for Methods)
-sum(stem$lifeform == "liana", na.rm = TRUE)                 # liana stems
-n_distinct(stem$treeID[stem$lifeform %in% "liana"])         # liana individuals
-sum(is.na(stem$sp))                                         # unidentified stems
-n_distinct(stem$treeID[is.na(stem$sp)])                     # unidentified individuals
+#  individuals removed (for Methods)
+n_distinct(stem$treeID[stem$lifeform %in% "liana" & stem$status == "A"])   # living liana individuals
+n_distinct(stem$treeID[is.na(stem$sp) & stem$status == "A"])              # living unidentified individuals
+n_distinct(stem$sp[stem$lifeform %in% "liana"])                            # liana species
 
 # Exclude lianas and individuals not identified to species (see Methods)
 stem <- stem %>% filter(!is.na(sp), lifeform != "liana")
