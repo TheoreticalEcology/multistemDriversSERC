@@ -4,7 +4,7 @@
 
 library(tidyverse)
 library(here)
-library(forestexplorR)
+library(forestexplorR) #devtools::install_github("sgraham9319/forestexplorR")
 
 # load tree data
 load(here("data", "clean", "serc_tree.Rdata"))

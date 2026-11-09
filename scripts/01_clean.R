@@ -19,7 +19,7 @@ stem <- read.csv(here("data", "raw", "SERC_census1_2025.csv"))
 summary(stem)
 names(stem)
 
-## changing clumntypes
+## changing column types
 
 # change dbh to numeric
 stem$dbh <- as.numeric(stem$dbh) # values NULL converted to NA

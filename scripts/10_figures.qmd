@@ -2,7 +2,11 @@
 title: "Figures - SERC Multistem"
 author: "Oscar Trautner"
 date: today
-format: html
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: right
 editor: visual
 execute:
   message: false
@@ -13,6 +17,7 @@ execute:
 
 ```{r setup}
 library(here)
+here::i_am("scripts/10_figures.qmd")
 library(tidyverse)
 library(patchwork)
 library(ggrepel)
@@ -31,9 +36,11 @@ text_size <- 2.8  # size of text inside the panels (mm, ~8 pt)
 
 # Figure 1: Species overview
 
-(A) Distribution of stem numbers per species: 29 species with \>= 20 individuals, lianas excluded, sorted by the proportion of multi-stemmed individuals. (B) Scaling exponent b12 (total basal area, 1 vs 2 stems): 11 species and pooled estimates per life form. (C) Proportion of multi-stemmed individuals vs. species maximum size: 29 species, the 10 GAM species coloured by life form.
+(A) Distribution of stem numbers per species: 29 species with \>= 20 individuals, lianas excluded, sorted by the proportion of multi-stemmed individuals.\
+(B) Scaling exponent b12 (total basal area, 1 vs 2 stems): 11 species and pooled estimates per life form.\
+(C) Proportion of multi-stemmed individuals vs. species maximum size: 29 species, the 10 GAM species coloured by life form.
 
-Inputs: `05_propMS_size.R` (species table, model predictions) and `08_corr_Nstems_BA.qmd` (b12 slopes, meta-analysis).
+Inputs: `05_descriptive_results.qmd` (species table, model predictions) and `06_corr_Nstems_BA.qmd` (b12 slopes, meta-analysis).
 
 ```{r fig1-data}
 propMS_sp   <- read_csv(here("output", "tables", "propMS_size_species.csv"))
