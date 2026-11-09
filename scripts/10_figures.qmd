@@ -37,16 +37,16 @@ text_size <- 2.8  # size of text inside the panels (mm, ~8 pt)
 # Figure 1: Species overview
 
 (A) Distribution of stem numbers per species: 29 species with \>= 20 individuals, lianas excluded, sorted by the proportion of multi-stemmed individuals.\
-(B) Scaling exponent b12 (total basal area, 1 vs 2 stems): 11 species and pooled estimates per life form.\
+(B) Relative size of the second stem in multi-stemmed shrubs and trees: 11 species with at least 20 multi-stemmed individuals.
 (C) Proportion of multi-stemmed individuals vs. species maximum size: 29 species, the 10 GAM species coloured by life form.
 
-Inputs: `05_descriptive_results.qmd` (species table, model predictions) and `06_corr_Nstems_BA.qmd` (b12 slopes, meta-analysis).
+Inputs: `05_descriptive_results.qmd` (species table, model predictions) and `06_stem_ratio_descriptive.qmd` (stem ratio by life form).
 
 ```{r fig1-data}
 propMS_sp   <- read_csv(here("output", "tables", "propMS_size_species.csv"))
 propMS_pred <- read_csv(here("output", "tables", "propMS_size_pred.csv"))
-slopes12    <- read_csv(here("output", "tables", "b12_slopes.csv"))
-meta12      <- read_csv(here("output", "tables", "b12_meta.csv"))
+ratio <- read_csv(here("output", "tables", "stem_ratio_by_class_lifeform.csv")) %>%
+    mutate(D_class = factor(D_class, levels = c("10-20", "20-30", "30-50", "50-100")))
 
 sp_overview <- serc_analysis %>%
   group_by(sp, speciesname, lifeform) %>%
@@ -107,6 +107,7 @@ p_A <- ggplot(plot_dat_A, aes(y = label, fill = nostems_grp)) +
   scale_x_continuous(labels = scales::percent_format(),
                      breaks = seq(0, 1, 0.25),
                      limits = c(-0.06, 1), expand = c(0, 0)) +
+  coord_cartesian(clip = "off") + 
   labs(x = "Proportion of individuals", y = NULL) +
   theme_classic(base_size = base_size) +
   theme(axis.text.y = element_text(face = "italic"),
@@ -116,58 +117,39 @@ p_A <- ggplot(plot_dat_A, aes(y = label, fill = nostems_grp)) +
         legend.justification = c(1, 0),
         legend.box.just = "right",
         legend.key.size = unit(3.5, "mm"),
-        plot.margin = margin(5.5, 12, 5.5, 5.5))   # room for the "100%" label
+        plot.margin = margin(5.5, 25, 5.5, 5.5))   # room for the "100%" label
 p_A
 ```
 
-## (B) Scaling exponent b12
+## (B) Relative size of the second stem
 
 ```{r fig1-panel-b}
 #| fig-width: 4
 #| fig-height: 3.5
 
-# Species estimates: estimate +/- 1.96 robust SE
-forest_sp <- slopes12 %>%
-  filter(!is.na(b)) %>%
-  left_join(select(sp_overview, sp, prop_multi), by = "sp") %>%
-  mutate(lab  = if_else(grepl(" sp\\.$", speciesname),
-                        speciesname,
-                        sub("^(\\w)\\w* ", "\\1. ", speciesname)),  # "Acer rubrum" -> "A. rubrum"
-         lwr  = b - 1.96 * se,
-         upr  = b + 1.96 * se,
-         type = "species")
-stopifnot(nrow(forest_sp) == 11)
+dodge <- position_dodge(width = 0.7)
 
-# Pooled estimates: random-effects meta-analysis (Knapp-Hartung 95% CI)
-forest_pooled <- meta12 %>%
-  mutate(lab  = paste0("Pooled ", lifeform, "s"),
-         type = "pooled")
-
-# Same order as in (A): highest multi-stemmed proportion on top, pooled rows at the bottom
-lab_levels <- forest_sp %>% arrange(prop_multi) %>% pull(lab)
-
-forest12 <- bind_rows(forest_sp, forest_pooled) %>%
-  mutate(lab = factor(lab, levels = c("Pooled trees", "Pooled shrubs", lab_levels)))
-
-p_B <- ggplot(forest12, aes(b, lab, colour = lifeform)) +
-  annotate("rect", xmin = -Inf, xmax = Inf, ymin = -Inf, ymax = 2.5,
-           fill = "grey92") +
-  scale_y_discrete() +   # needed because annotate() comes first (numeric y)
-  geom_vline(xintercept = 0, colour = "grey50") +
-  geom_vline(xintercept = 1, linetype = "dashed", colour = "grey50") +
-  geom_hline(yintercept = 2.5, colour = "black", linewidth = 0.4) +
-  geom_errorbar(aes(xmin = lwr, xmax = upr), width = 0, orientation = "y") +
-  geom_point(aes(shape = type, size = type)) +
-  scale_shape_manual(values = c(species = 16, pooled = 18), guide = "none") +
-  scale_size_manual(values = c(species = 1.6, pooled = 3), guide = "none") +
+p_B <- ratio %>%
+  mutate(n_lab = paste0(n, "\n", n_sp, " sp.")) %>%
+  ggplot(aes(D_class, r_med, colour = lifeform, group = lifeform)) +
+  geom_hline(yintercept = 1, linetype = "dashed", colour = "grey50") +
+  # lowest possible ratio given the 10 mm census threshold
+  geom_point(aes(y = r_min), shape = 4, size = 1.5, colour = "grey40",
+             position = dodge) +
+  geom_linerange(aes(ymin = r_q25, ymax = r_q75), linewidth = 0.7,
+                 position = dodge) +
+  geom_point(size = 2, position = dodge) +
+  # individuals and species per class and life form
+  geom_text(aes(y = 0, label = n_lab), position = dodge, vjust = 0,
+            size = text_size - 0.6, lineheight = 0.9, show.legend = FALSE) +
+  scale_y_continuous(breaks = seq(0, 1, 0.25)) +
   scale_colour_manual(values = lf_cols, guide = "none") +  # legend is shown in (A)
-  scale_x_continuous(sec.axis = sec_axis(~ 2^., name = "Ratio of total BA: 2 vs 1 stem",
-                                         breaks = c(0.5, 1, 2, 3))) +
-  labs(x = expression("Scaling exponent " * b[12] * "  (1 vs 2 stems)"), y = NULL) +
+  coord_cartesian(ylim = c(0, 1.02)) +
+  labs(x = "Main-stem DBH class (mm)",
+       y = "Second / largest stem DBH") +
   theme_classic(base_size = base_size) +
-  theme(axis.text.y = element_text(face = "italic"),
-        panel.border = element_rect(colour = "black", fill = NA),
-        plot.margin = margin(5.5, 12, 5.5, 5.5))   # room for the x-axis title
+  theme(panel.border = element_rect(colour = "black", fill = NA),
+        plot.margin  = margin(5.5, 12, 5.5, 5.5))
 p_B
 ```
 
@@ -180,6 +162,7 @@ Species maximum size: mean basal-area-equivalent DBH of the six largest individu
 #| fig-height: 3.5
 
 dat_C <- propMS_sp %>%
+  select(-lifeform) %>%
   left_join(select(sp_overview, sp, speciesname, lifeform), by = "sp") %>%
   mutate(highlight = sp %in% gam_sp,
          labelled  = highlight | sp == "LIGUS2",   # Ligustrum: not a GAM species, but in (B)
@@ -229,7 +212,7 @@ p_C
 
 # free(): y-axis title of (C) not aligned with the long species names of (B)
 fig1 <- p_A + p_B + free(p_C) +
-  plot_layout(design = "AB\nAC", widths = c(1, 1), heights = c(1, 1.2)) +
+  plot_layout(design = "AB\nAC", widths = c(1, 1), heights = c(0.9, 1.3)) +
   plot_annotation(tag_levels = "A", tag_prefix = "(", tag_suffix = ")") &
   theme(plot.tag = element_text(size = base_size + 1, face = "bold"))
 fig1
