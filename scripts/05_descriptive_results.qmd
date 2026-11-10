@@ -78,18 +78,20 @@ fig_map
 ```{r community}
 totals <- serc_analysis %>%
   summarise(
-    n_trees         = n(),
-    n_species       = n_distinct(sp),
-    n_single        = sum(nostems == 1),
-    n_multi         = sum(nostems > 1),
-    prop_multi      = n_multi / n_trees,
-    BA_total        = sum(ba, na.rm = TRUE),
-    BA_per_ha       = BA_total / 16, # plot area (ha)
-    BA_single       = sum(ba[nostems == 1], na.rm = TRUE),
-    BA_multi        = sum(ba[nostems > 1], na.rm = TRUE),
-    BA_multi_prop   = BA_multi / BA_total,
-    n_species_multi = n_distinct(sp[nostems > 1]),
-    n_stems_total   = sum(nostems)
+    n_trees          = n(),
+    n_species        = n_distinct(sp),
+    n_single         = sum(nostems == 1),
+    n_multi          = sum(nostems > 1),
+    prop_multi       = n_multi / n_trees,
+    BA_total         = sum(ba, na.rm = TRUE),
+    BA_per_ha        = BA_total / 16, # plot area (ha)
+    BA_single        = sum(ba[nostems == 1], na.rm = TRUE),
+    BA_multi         = sum(ba[nostems > 1], na.rm = TRUE),
+    BA_multi_prop    = BA_multi / BA_total,
+    n_species_multi  = n_distinct(sp[nostems > 1]),
+    n_stems_total    = sum(nostems),
+    n_stems_multi    = sum(nostems[nostems > 1]),
+    prop_stems_multi = n_stems_multi / n_stems_total
   )
 knitr::kable(totals)
 ```
