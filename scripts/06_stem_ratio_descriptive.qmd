@@ -7,7 +7,7 @@ format:
     toc: true
     toc-depth: 3
     toc-location: right
-editor: visual
+editor: source
 embed-resources: true
 execute:
   warning: false
@@ -235,6 +235,3 @@ diff_pooled
 There is a tendency that these mean differences ir r between trees and shrubs increase with size class.
 
 However, bear in mind that these differences are mostly governed by the most common shrubs and tree species.
-
-
-

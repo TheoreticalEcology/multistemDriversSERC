@@ -281,7 +281,7 @@ m_size_log <- glmmTMB(cbind(n.multi, n.single) ~ poly(log(max.dbh), 2),
 summary(m_size_log)
 ```
 
-Residual diagnostics (DHARMa).
+Residual diagnostics (DHARMa):
 
 ```{r propMS-diagnostics}
 res_size_log <- simulateResiduals(m_size_log)
@@ -289,7 +289,19 @@ plot(res_size_log)
 plotResiduals(res_size_log, form= ~max.dbh)
 ```
 
-Predictions for plotting
+Likelihood ratio test agains the null model without effect of log(max.dbh):
+
+```{r}
+m_null <- glmmTMB(cbind(n.multi, n.single) ~ 1,
+                      dispformula = ~ log(max.dbh),
+                      data = propMS, family = betabinomial)
+
+anova(m_size_log, m_null,test="LRT")
+```
+
+
+
+Predictions for plotting:
 
 ```{r}
 pred_size <- ggpredict(m_size_log, terms = "max.dbh [all]") %>% as.data.frame()
