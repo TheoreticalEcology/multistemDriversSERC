@@ -318,6 +318,7 @@ ggplot(propMS, aes(x = max.dbh, y = propMS)) +
               alpha = 0.2, inherit.aes = FALSE) +
   geom_line(data = pred_size, aes(x = x, y = predicted * 100)) +
   geom_point(aes(size = n.tot, fill=lifeform), shape = 21) +
+    geom_text_repel(aes(label = sp))+
   scale_size_area(name = "Individuals (n)", max_size = 7,
                   breaks = c(30, 100, 1000, 3000, 6000)) +
   scale_fill_manual(values = lf_cols, na.value = "black", guide = "none") +

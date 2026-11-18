@@ -2,12 +2,13 @@
 title: "Figures - SERC Multistem"
 author: "Oscar Trautner"
 date: today
-format:
+format: 
   html:
     toc: true
     toc-depth: 3
     toc-location: right
 editor: source
+embed-resources: true
 execute:
   message: false
   warning: false
@@ -133,8 +134,7 @@ dat_B <- propMS_sp %>%
   select(-lifeform) %>%
   left_join(select(sp_overview, sp, speciesname, lifeform), by = "sp") %>%
   mutate(highlight = sp %in% gam_sp,
-         labelled  = highlight | sp == "LIGUS2",   
-         fill_grp  = if_else(highlight, lifeform, "other"),
+         labelled  = highlight | sp == "LIGUS2", 
          lab_hjust = if_else(sp %in% c("LITU", "FAGR", "FRPE"), 0.9, 0.5),
          short     = if_else(grepl(" sp\\.$", speciesname), speciesname,
                              sub("^(\\w)\\w* ", "\\1. ", speciesname)))   # "Rosa multiflora" -> "R. multiflora"
@@ -144,7 +144,7 @@ p_B <- ggplot(dat_B, aes(max.dbh, propMS)) +
               aes(x = x, ymin = conf.low * 100, ymax = conf.high * 100),
               fill = "grey80", inherit.aes = FALSE) +
   geom_line(data = propMS_pred, aes(x = x, y = predicted * 100)) +
-  geom_point(aes(size = n.tot, fill = fill_grp), shape = 21, stroke = 0.3) +
+  geom_point(aes(size = n.tot, col = lifeform), shape = 16, stroke = 0.3) +
   geom_text_repel(data = filter(dat_B, labelled, lifeform == "shrub"),
                   aes(label = short),
                   nudge_x = 100, hjust = 0, direction = "y", box.padding = 0.3,
@@ -158,7 +158,7 @@ p_B <- ggplot(dat_B, aes(max.dbh, propMS)) +
                   fontface = "italic", size = text_size, min.segment.length = 0,
                   segment.colour = "grey50", segment.size = 0.3,
                   max.overlaps = Inf, seed = 42) +
-  scale_fill_manual(values = c(lf_cols, other = "grey60"), guide = "none") +
+  scale_color_manual(values = c(lf_cols, other = "grey60"), guide = "none") +
   scale_size_area(name = "Individuals (n)", max_size = 6,
                   breaks = c(30, 3000, 6000)) +
   labs(x = "Species maximum size (mm)",
