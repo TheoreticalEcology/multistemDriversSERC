@@ -54,7 +54,11 @@ ame <- lapply(names(mods_mgcv), function(sp) {
   left_join(sp.life, by = "species") 
 
 terms <- unique(ame$term)
+```
 
+
+AME meta-regression with life form as moderator
+```{r}
 fits <- lapply(setNames(terms, terms), function(tm) {
   rma(yi = estimate, sei = std.error,
       data = filter(ame, term == tm),
@@ -118,3 +122,32 @@ ggplot(ame, aes(x = lifeform, y = estimate)) +
   geom_point(position = position_jitter(width = 0.1)) +
   facet_wrap(~ term, scales = "free_y")
 ```
+
+
+AME meta analysis pooling all species without life form as moderator
+```{r}
+fits2 <- lapply(setNames(terms, terms), function(tm) {
+  rma(yi = estimate, sei = std.error,
+      data = filter(ame, term == tm),
+      method = "REML",
+      test = "knha")
+})
+summary(fits2$dbhmax_s)
+```
+
+
+```{r}
+summary(fits2$soil_s)
+```
+With all 10 species pooled the average soil moisture effect is positive -> increase in multi-stemming.
+
+
+```{r}
+summary(fits2$angle10_s)
+```
+
+
+```{r}
+summary(fits2$overba10_s)
+```
+
