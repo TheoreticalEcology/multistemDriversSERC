@@ -8,6 +8,10 @@ format:
     toc-depth: 3
     toc-location: right
 editor: source
+embed-resources: true
+execute:
+  warning: false
+  message: false
 ---
 
 # Setup
