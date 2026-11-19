@@ -125,7 +125,7 @@ for(i in seq_along(sp_list)) {
 }
 ```
 
-### Summary GAM dbh_max
+### Summary GAM
 
 ```{r}
 edf.table_mgcv <- data.frame()
@@ -138,8 +138,22 @@ for (i in seq_along(sp_list)){
    mutate( `p-value` = round( `p-value`,4))
  edf.table_mgcv <- rbind(edf.table_mgcv, tabs)
 }
-edf.table_mgcv |> arrange(variable)
+
+edf.table_mgcv |> arrange(`p-value`)
 ```
+
+Deviance explained
+```{r}
+dev.table_mgcv <- data.frame() 
+for (i in 1:length(sp_list)){
+  tab <- data.frame(sp = sp_list[i], dev.expl = summary(mods_mgcv[[i]])$dev.expl)
+  dev.table_mgcv <- rbind(dev.table_mgcv, tab)
+}
+dev.table_mgcv
+```
+
+
+
 
 ## Model Diagnostics
 
@@ -426,6 +440,7 @@ moran_table <- map_dfr(sp_list, function(sp) {
                       as.character(round(test$p.value, 4)))
   )
 }) 
+moran_table
 ```
 
 ## Save final models (after diagnostics)
@@ -437,7 +452,7 @@ saveRDS(gam_data_scale, here("data", "clean", "gam_data_scale.rds"))
 
 ## plotting GAM
 
-```{r}
+```{r, fig.height=10}
 # getting info which species is significant
 sig_mgcv <- edf.table_mgcv %>%
   mutate(

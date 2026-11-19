@@ -35,6 +35,7 @@ library(ggeffects)
 library(DHARMa)
 library(mgcv)
 library(ggrepel)
+library(GGally)
 
 load(here("data", "clean", "serc_analysis.Rdata"))
 load(here("data", "clean", "serc_stem.Rdata"))
@@ -329,3 +330,25 @@ ggplot(propMS, aes(x = max.dbh, y = propMS)) +
         legend.position.inside = c(0.88, 0.80),
         panel.background = element_rect(color = "black"))
 ```
+
+
+
+# Correlations between predictor variables
+
+
+
+```{r}
+
+serc_analysis %>% select(log_dbh_max, all_angle_sum10, over_ba10, soil.moist) %>%
+  ggpairs(upper = list(continuous = wrap("cor", stars = FALSE)),
+          progress=FALSE)
+```
+
+
+
+# Session info
+```{r}
+sessionInfo()
+```
+
+
