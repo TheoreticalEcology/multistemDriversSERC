@@ -81,8 +81,8 @@ summary(fits$overba10_s)
 summary(fits$angle10_s)
 ```
 
+Getting estimates per life form (no intercept)
 ```{r}
-# pooled AME per life form (no intercept -> one estimate per life form)
 ame_pooled <- data.frame()
 
 for (tm in terms) {
@@ -111,10 +111,6 @@ for (tm in terms) {
                     p.value         = fits[[tm]]$pval[2])
   ame_diff <- rbind(ame_diff, tab)
 }
-
-write_csv(ame,        here("output", "tables", "ame_species.csv"))
-write_csv(ame_pooled, here("output", "tables", "ame_pooled.csv"))
-write_csv(ame_diff,   here("output", "tables", "ame_lifeform_diff.csv"))
 ```
 
 ```{r}
@@ -132,7 +128,18 @@ fits2 <- lapply(setNames(terms, terms), function(tm) {
       method = "REML",
       test = "knha")
 })
-summary(fits2$dbhmax_s)
+
+# pooled AME estimate
+ame_total <- data.frame()
+
+for (tm in terms) {
+  tab <- data.frame(term            = tm,
+                    estimate        = fits2[[tm]]$beta,
+                    conf.low        = fits2[[tm]]$ci.lb,
+                    conf.high       = fits2[[tm]]$ci.ub,
+                    p.value         = fits2[[tm]]$pval)
+  ame_total <- rbind(ame_total, tab)
+}
 ```
 
 
@@ -149,5 +156,12 @@ summary(fits2$angle10_s)
 
 ```{r}
 summary(fits2$overba10_s)
+```
+Saving results
+```{r}
+write_csv(ame,        here("output", "tables", "ame_species.csv"))
+write_csv(ame_pooled, here("output", "tables", "ame_pooled.csv"))
+write_csv(ame_diff,   here("output", "tables", "ame_lifeform_diff.csv"))
+write_csv(ame_total,   here("output", "tables", "ame_total.csv"))
 ```
 
