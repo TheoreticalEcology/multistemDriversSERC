@@ -8,9 +8,19 @@ library(forestexplorR) #devtools::install_github("sgraham9319/forestexplorR")
 
 # load tree data
 load(here("data", "clean", "serc_tree.Rdata"))
+load(here("data", "clean", "serc_stem.Rdata"))
 
 # alive trees with identified species
 c1 <- tree %>% filter(status == "A", nostems >= 1, !is.na(sp))
+
+# Adding dbh of the largest stem
+max_dbh <- stem %>%
+  filter(status == "A") %>%
+  group_by(treeID) %>%
+  summarise(dbh_max = max(dbh, na.rm = TRUE), .groups = "drop")
+
+c1 <- c1 %>% left_join(max_dbh, by="treeID")
+
 
 # prepare input for forestexplorR
 mapping <- c1 %>%
@@ -22,25 +32,32 @@ mapping <- c1 %>%
     species  = as.character(sp)
   )
 
+# theoretical DBH
 dbh_data <- c1 %>%
   transmute(
     tree_id = as.character(treeID),
-    dbh     = as.numeric(dbh)/10 # mm -> cm: forestexplorR expects DBH in cm (Graham et al. 2022)
+    dbh     = as.numeric(dbh)/10 # mm -> cm:
   )
 
+# largest stem DBH
+dbh_max_data <- c1 %>%
+  transmute(
+    tree_id = as.character(treeID),
+    dbh = as.numeric(dbh_max)/10  # mm -> cm:
+  )
 
 # Neighborhoods (radius 10 m)
 
 # more capacity
 #mem.maxVSize(32000)
-
-neigh10 <- neighborhoods(mapping = mapping, dbh_data = dbh_data,
+# theoretical DBH
+neighA <- neighborhoods(mapping = mapping, dbh_data = dbh_data,
                          stand = "SERC", radius = 10)
 
 
 # Angular density 
 
-ang_co10 <- neighborhood_summary(neighbors = neigh10, id_column = "tree_id",
+ang_co10 <- neighborhood_summary(neighbors = neighA, id_column = "tree_id",
                                  radius = 10, densities = "angular",
                                  edge_correction = TRUE,
                                  x_limit = 400, y_limit = 400)
@@ -51,8 +68,11 @@ ang_tot10 <- ang_co10 %>% select(tree_id, all_angle_sum) %>%
 # Overtopping basal area 
 # raw density of trees larger than focal tree
 # canopy trees (no larger neighbor) are missing from output -> filled with 0 below
+# main stem dbh
+neighB <- neighborhoods(mapping = mapping, dbh_data = dbh_max_data,
+                         stand = "SERC", radius = 10)
 
-over_ba10 <- neighborhood_summary(neighbors = neigh10, id_column = "tree_id",
+over_ba10 <- neighborhood_summary(neighbors = neighB, id_column = "tree_id",
                                   radius = 10, densities = "raw",
                                   neighbors_incl = "larger_only",
                                   edge_correction = TRUE,
