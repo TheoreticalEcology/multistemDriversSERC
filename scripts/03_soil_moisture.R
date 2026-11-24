@@ -3,7 +3,9 @@
 # November 2026
 
 # Soil moisture was measured at one point per 10 x 10 m quadrat
-# (mean of 2-3 readings at this point). Values are interpolated with ordinary
+# (2-3 readings at this point; `Mean` in the raw data is the mean of the two
+# readings closest to each other, true for 1552 of 1563 points with a value).
+# Values are interpolated with ordinary
 # kriging using a local neighbourhood (25 nearest measurement points) and
 # predicted at the location of each living tree. A grid is predicted
 # additionally for the map (Fig. 1).

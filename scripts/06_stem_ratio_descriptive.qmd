@@ -222,7 +222,7 @@ p_class <- by_class %>%
 p_class
 ```
 
-At the same main-stem size, the second stem was on average relatively smaller in trees than in shrubs, however distributions overlapped widely.”
+At the same main-stem size, the second stem was on average relatively smaller in trees than in shrubs, however distributions overlapped widely.
 
 ```{r}
 diff_pooled <- by_class %>%
@@ -232,6 +232,12 @@ diff_pooled <- by_class %>%
 diff_pooled
 ```
 
-There is a tendency that these mean differences ir r between trees and shrubs increase with size class.
+There is a tendency that these median differences in r between trees and shrubs increase with size class.
 
 However, bear in mind that these differences are mostly governed by the most common shrubs and tree species.
+
+# Session info
+
+```{r}
+sessionInfo()
+```

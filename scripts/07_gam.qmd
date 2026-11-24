@@ -20,12 +20,13 @@ execute:
 library(tidyverse)
 library(here)
 here::i_am("scripts/07_gam.qmd")
-library(gamm4)
 library(ggeffects)
 library(patchwork)
 library(DHARMa)
-library(ggh4x)
 library(mgcv)
+
+# DHARMa needs mgcViz installed to simulate residuals of mgcv::gam models
+stopifnot(requireNamespace("mgcViz", quietly = TRUE))
 
 load(here("data", "clean", "serc_analysis.Rdata"))
 ```
@@ -276,7 +277,7 @@ lifeform_lu <- gam_data_scale %>%
 new_labs <- c(
   angle10_s = "Neighbourhood density",
   dbhmax_s  = "DBH",
-  overba10_s = "Light competition",
+  overba10_s = "Overtopping basal area",
   soil_s = "Soil moisture"
 )
 
@@ -311,13 +312,11 @@ p_trees_k <- preds_compare %>%
 p_shrubs_k + p_trees_k + plot_layout(heights = c(0.6, 1), guides = "collect")
 ```
 
-Comparison of k=4 and k=8 in all species and variables. Results in direction and form stay mostly the same for 8 out of 10 species. LIBE3 DBH diverges at high DBH values where data are sparse. ROMU and ILVE are not robust to the choice of k, likely due to small sample size. We proceed with k=4, because it caps overfitting in species with small sample size.
+Comparison of k=4 and k=8 in all species and variables. Significance changed only for FRPE neighbourhood density (p = 0.068 with k=4, 0.027 with k=8). With k=8, the edf increased mainly in species with few (multi-stemmed) individuals (ILVE and VIPR soil moisture, VIPR size, FRPE neighbourhood density and overtopping BA), which indicates overfitting. In LIBE3, size and soil moisture became more flexible, without change in significance. We proceed with k=4, because it caps overfitting in species with small sample size.
 
 ### Checking concurvity
 
 ```{r}
-concurvity(mods_mgcv[[1]], full = TRUE)
-
 conc.table <- data.frame()
 
 for (i in seq_along(sp_list)) {
@@ -340,7 +339,7 @@ conc.table |> arrange(desc(worst))
 round(concurvity(mods_mgcv$ROMU, full = FALSE)$worst, 2)
 ```
 
-Maximum concurvity (worst) was 0.74 (R. multiflora, neighbourhood density), mainly due to overlap with soil moisture (pairwise 0.60). The observed and estimated concurvity were considerably lower (0.25 and 0.21). The only significant term in R. multiflora (size) showed little overlap with the other predictors (pairwise ≤ 0.21). Therefore, no changes to the model were made.
+Maximum concurvity (worst) was 0.74 (R. multiflora, neighbourhood density), mainly due to overlap with soil moisture (pairwise 0.60). The observed and estimated concurvity were considerably lower (0.27 and 0.24). The only significant term in R. multiflora (size) showed little overlap with the other predictors (pairwise ≤ 0.21). Therefore, no changes to the model were made.
 
 ## Checking Residuals
 
@@ -377,7 +376,7 @@ for (i in seq_along(sp_list)){
 }
 ```
 
-### light competiton
+### overtopping basal area
 
 ```{r}
 for (i in seq_along(sp_list)){
@@ -518,4 +517,10 @@ preds_out <- preds_mgcv2 %>%
 
 write_csv(preds_out,      here("output", "tables", "gam_preds.csv"))
 write_csv(edf.table_mgcv, here("output", "tables", "gam_smooth_terms.csv"))
+```
+
+# Session info
+
+```{r}
+sessionInfo()
 ```

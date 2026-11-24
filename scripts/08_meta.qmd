@@ -21,8 +21,6 @@ library(tidyverse)
 library(here)
 here::i_am("scripts/08_meta.qmd")
 library(metafor)
-library(patchwork)
-library(ggtext)
 library(mgcv)
 library(marginaleffects)
 
@@ -163,5 +161,11 @@ write_csv(ame,        here("output", "tables", "ame_species.csv"))
 write_csv(ame_pooled, here("output", "tables", "ame_pooled.csv"))
 write_csv(ame_diff,   here("output", "tables", "ame_lifeform_diff.csv"))
 write_csv(ame_total,   here("output", "tables", "ame_total.csv"))
+```
+
+# Session info
+
+```{r}
+sessionInfo()
 ```
 

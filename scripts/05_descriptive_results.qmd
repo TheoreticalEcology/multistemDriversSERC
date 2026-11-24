@@ -22,7 +22,7 @@ Descriptive results for the SERC multi-stem dataset. It:
 (4) Shows the mean DBH by stem rank within multi-stemmed individuals of these focal species.
 (5) Tests whether the proportion of multi-stemmed individuals is related to species maximum size with a beta-binomial model.
 
-It writes the species table and the model predictions used by `10_figures.qmd` to `output/tables/`.
+It writes the species table and the model predictions used by `09_figures.qmd` to `output/tables/`.
 
 # Setup
 
@@ -33,7 +33,6 @@ library(tidyverse)
 library(glmmTMB)
 library(ggeffects)
 library(DHARMa)
-library(mgcv)
 library(ggrepel)
 library(GGally)
 
@@ -246,13 +245,13 @@ ggplot(rank_summary, aes(x = stem_rank, y = median_dbh,
   facet_wrap(~lifeform, scales="free_y") +
   scale_x_log10() +
   scale_color_viridis_d() +
-  labs(x = "Stem rank within individual", y = "Mean DBH (mm)", color = NULL) +
+  labs(x = "Stem rank within individual", y = "Median DBH (mm)", color = NULL) +
   theme_bw()
 ```
 
 # Proportion of multi-stemmed individuals vs. species maximum size
 
-Species with at least 20 individuals. Species maximum size is the mean DBH of the six largest individuals.
+Species with at least 20 individuals. Species maximum size is the mean basal-area-equivalent DBH of the six largest individuals.
 
 ```{r propMS-data}
 propMS <- serc_analysis %>%

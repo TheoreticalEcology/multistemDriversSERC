@@ -32,25 +32,24 @@ mapping <- c1 %>%
     species  = as.character(sp)
   )
 
-# theoretical DBH
+# basal-area-equivalent DBH (from the summed basal area of all living stems)
 dbh_data <- c1 %>%
   transmute(
     tree_id = as.character(treeID),
-    dbh     = as.numeric(dbh)/10 # mm -> cm:
+    dbh     = as.numeric(dbh)/10 # mm -> cm (forestexplorR expects cm)
   )
 
 # largest stem DBH
 dbh_max_data <- c1 %>%
   transmute(
     tree_id = as.character(treeID),
-    dbh = as.numeric(dbh_max)/10  # mm -> cm:
+    dbh = as.numeric(dbh_max)/10  # mm -> cm (forestexplorR expects cm)
   )
 
 # Neighborhoods (radius 10 m)
 
-# more capacity
-#mem.maxVSize(32000)
-# theoretical DBH
+# needs more than 16 GB RAM
+# neighbourhoods with basal-area-equivalent DBH (used for angular density)
 neighA <- neighborhoods(mapping = mapping, dbh_data = dbh_data,
                          stand = "SERC", radius = 10)
 
@@ -66,9 +65,10 @@ ang_tot10 <- ang_co10 %>% select(tree_id, all_angle_sum) %>%
 
 
 # Overtopping basal area 
-# raw density of trees larger than focal tree
+# raw density (basal area in m2/ha) of neighbours larger than the focal tree
 # canopy trees (no larger neighbor) are missing from output -> filled with 0 below
-# main stem dbh
+# neighbourhoods with largest-stem DBH: used for the size comparison
+# (focal vs. neighbour) and for the neighbours' basal area
 neighB <- neighborhoods(mapping = mapping, dbh_data = dbh_max_data,
                          stand = "SERC", radius = 10)
 

@@ -489,3 +489,9 @@ ggsave(here("figures", "fig2_gam_meta.pdf"), fig2,
 ggsave(here("figures", "fig2_gam_meta.png"), fig2,
        width = 190, height = 230, units = "mm", dpi = 300)
 ```
+
+# Session info
+
+```{r}
+sessionInfo()
+```
