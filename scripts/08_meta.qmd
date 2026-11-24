@@ -163,6 +163,97 @@ write_csv(ame_diff,   here("output", "tables", "ame_lifeform_diff.csv"))
 write_csv(ame_total,   here("output", "tables", "ame_total.csv"))
 ```
 
+# Supplement tables
+
+Table D.1: AMEs per species.
+
+```{r}
+dir.create(here("output", "tables", "supplement"), showWarnings = FALSE, recursive = TRUE)
+
+tableD1 <- ame %>%
+  select(term, lifeform, species, estimate, std.error, conf.low, conf.high, p.value) %>%
+  arrange(term, lifeform, species)
+write_csv(tableD1, here("output", "tables", "supplement", "tableD1_ame_species.csv"))
+```
+
+Table D.2: pooled estimates with heterogeneity, for the life-form model (per life form and difference) and for all species without moderator. In the life-form model, tau2, I2 and QE are residual heterogeneity (shared by both life forms).
+
+```{r}
+tableD2 <- data.frame()
+
+for (tm in terms) {
+  fit_lf <- rma(yi = estimate, sei = std.error,
+                data = filter(ame, term == tm),
+                mods = ~ lifeform - 1,
+                method = "REML", test = "knha")
+  # per life form
+  tab_lf <- data.frame(term     = tm,
+                       model    = "life form",
+                       estimate_of = sub("lifeform", "", rownames(fit_lf$beta)),
+                       k        = fit_lf$k,
+                       estimate = fit_lf$beta[, 1],
+                       conf.low = fit_lf$ci.lb,
+                       conf.high = fit_lf$ci.ub,
+                       p.value  = fit_lf$pval,
+                       tau2     = fit_lf$tau2,
+                       I2       = fit_lf$I2,
+                       QE       = fit_lf$QE,
+                       QEp      = fit_lf$QEp)
+  # difference tree - shrub (model with intercept)
+  tab_diff <- data.frame(term     = tm,
+                         model    = "life form",
+                         estimate_of = "tree - shrub",
+                         k        = fits[[tm]]$k,
+                         estimate = fits[[tm]]$beta[2, 1],
+                         conf.low = fits[[tm]]$ci.lb[2],
+                         conf.high = fits[[tm]]$ci.ub[2],
+                         p.value  = fits[[tm]]$pval[2],
+                         tau2     = fits[[tm]]$tau2,
+                         I2       = fits[[tm]]$I2,
+                         QE       = fits[[tm]]$QE,
+                         QEp      = fits[[tm]]$QEp)
+  # all species, no moderator
+  tab_all <- data.frame(term     = tm,
+                        model    = "no moderator",
+                        estimate_of = "all species",
+                        k        = fits2[[tm]]$k,
+                        estimate = fits2[[tm]]$beta[1, 1],
+                        conf.low = fits2[[tm]]$ci.lb,
+                        conf.high = fits2[[tm]]$ci.ub,
+                        p.value  = fits2[[tm]]$pval,
+                        tau2     = fits2[[tm]]$tau2,
+                        I2       = fits2[[tm]]$I2,
+                        QE       = fits2[[tm]]$QE,
+                        QEp      = fits2[[tm]]$QEp)
+  tableD2 <- rbind(tableD2, tab_all, tab_lf, tab_diff)
+}
+rownames(tableD2) <- NULL
+tableD2
+write_csv(tableD2, here("output", "tables", "supplement", "tableD2_meta_pooled_heterogeneity.csv"))
+```
+
+Table D.3: leave-one-out for the pooled estimates across all species (no moderator): each row omits one species.
+
+```{r}
+tableD3 <- data.frame()
+
+for (tm in terms) {
+  loo <- leave1out(fits2[[tm]]) %>% as.data.frame()
+  tab <- data.frame(term      = tm,
+                    omitted   = filter(ame, term == tm)$species,
+                    estimate  = loo$estimate,
+                    conf.low  = loo$ci.lb,
+                    conf.high = loo$ci.ub,
+                    p.value   = loo$pval,
+                    tau2      = loo$tau2,
+                    I2        = loo$I2)
+  tableD3 <- rbind(tableD3, tab)
+}
+rownames(tableD3) <- NULL
+tableD3
+write_csv(tableD3, here("output", "tables", "supplement", "tableD3_meta_leave_one_out.csv"))
+```
+
 # Session info
 
 ```{r}

@@ -167,6 +167,11 @@ p_class_sp <- ggplot(fig_dat, aes(r_med, lab, colour = lifeform)) +
         panel.background = element_rect(colour = "black"),
         strip.background = element_blank())
 p_class_sp
+
+# Supplement Fig. C.1
+dir.create(here("output", "figures", "supplement"), showWarnings = FALSE, recursive = TRUE)
+ggsave(here("output", "figures", "supplement", "figC1_stem_ratio_species.pdf"), p_class_sp,
+       width = 178, height = 97, units = "mm", device = "pdf")
 ```
 
 Sample sizes are too small for most of the species to allow comparisons.

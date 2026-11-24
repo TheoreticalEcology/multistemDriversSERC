@@ -82,7 +82,24 @@ sd(sm$sm)                            # for comparison: error of predicting the m
 
 # benchmark: predicting each point by the nearest measurement (no kriging)
 cv_nn <- krige.cv(sm ~ 1, sm_sf, nmax = 1)
-sqrt(mean(cv_nn$residual^2))         # RMSE nearest measurement 
+sqrt(mean(cv_nn$residual^2))         # RMSE nearest measurement
+
+# Supplement Table A.1: variogram model and cross-validation
+dir.create(here("output", "tables", "supplement"), showWarnings = FALSE, recursive = TRUE)
+
+tableA1 <- data.frame(
+  n_points       = nrow(sm),
+  model          = as.character(vm$model[2]),
+  nugget         = vm$psill[1],
+  partial_sill   = vm$psill[2],
+  range_m        = vm$range[2],
+  rmse_kriging   = sqrt(mean(cv$residual^2)),
+  rmse_nearest   = sqrt(mean(cv_nn$residual^2)),
+  sd_measured    = sd(sm$sm)
+)
+tableA1
+write.csv(tableA1, here("output", "tables", "supplement", "tableA1_kriging_variogram_cv.csv"),
+          row.names = FALSE)
 
 
 

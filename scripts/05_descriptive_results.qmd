@@ -132,6 +132,17 @@ sp_summary %>%
   knitr::kable()
 ```
 
+Supplement Table E.1 (optional): all species, GAM species marked.
+
+```{r tab-species-supplement}
+dir.create(here("output", "tables", "supplement"), showWarnings = FALSE, recursive = TRUE)
+
+tableE1 <- sp_summary %>%
+  mutate(gam_species = sp %in% gam_sp) %>%
+  arrange(lifeform, desc(N))
+write_csv(tableE1, here("output", "tables", "supplement", "tableE1_species_overview.csv"))
+```
+
 ## Distribution of stem numbers
 
 Species sorted by the proportion of multi-stemmed individuals. Names marked with `**` are the focal GAM species; numbers above the bars are the number of individuals.
@@ -299,6 +310,30 @@ m_null <- glmmTMB(cbind(n.multi, n.single) ~ 1,
 anova(m_size_log, m_null,test="LRT")
 ```
 
+Supplement Table E.2 (optional): coefficients of the beta-binomial model and the likelihood ratio test.
+
+```{r tab-betabinomial-supplement}
+coef_cond <- as.data.frame(summary(m_size_log)$coefficients$cond)
+coef_cond$part <- "conditional"
+coef_cond$term <- rownames(coef_cond)
+
+coef_disp <- as.data.frame(summary(m_size_log)$coefficients$disp)
+coef_disp$part <- "dispersion"
+coef_disp$term <- rownames(coef_disp)
+
+lrt <- anova(m_size_log, m_null, test = "LRT")
+
+tableE2 <- bind_rows(coef_cond, coef_disp) %>%
+  select(part, term, estimate = Estimate, std.error = `Std. Error`,
+         z = `z value`, p.value = `Pr(>|z|)`) %>%
+  mutate(lrt_chisq = lrt$Chisq[2],
+         lrt_df    = lrt$`Chi Df`[2],
+         lrt_p     = lrt$`Pr(>Chisq)`[2])
+rownames(tableE2) <- NULL
+tableE2
+write_csv(tableE2, here("output", "tables", "supplement", "tableE2_betabinomial_size.csv"))
+```
+
 
 
 Predictions for plotting:
@@ -334,13 +369,45 @@ ggplot(propMS, aes(x = max.dbh, y = propMS)) +
 
 # Correlations between predictor variables
 
+Predictors as used in the GAMs (largest stem DBH, not log-transformed), individuals of the 10 GAM species. Supplement Fig. B.2.
 
+```{r fig-correlations}
+dir.create(here("output", "figures", "supplement"), showWarnings = FALSE, recursive = TRUE)
 
-```{r}
-
-serc_analysis %>% select(log_dbh_max, all_angle_sum10, over_ba10, soil.moist) %>%
+fig_cor <- serc_analysis %>%
+  filter(sp %in% gam_sp) %>%
+  select(`Largest stem DBH (mm)` = dbh_max,
+         `Soil moisture (%VWC)` = soil.moist,
+         `Neighbourhood density` = all_angle_sum10,
+         `Overtopping BA (m2/ha)` = over_ba10) %>%
   ggpairs(upper = list(continuous = wrap("cor", stars = FALSE)),
-          progress=FALSE)
+          progress = FALSE) +
+  theme_bw(base_size = 9)
+fig_cor
+
+ggsave(here("output", "figures", "supplement", "figB2_predictor_correlations.pdf"), fig_cor,
+       width = 170, height = 170, units = "mm", device = "pdf")
+```
+
+Pearson correlations within each GAM species (the models are fitted per species). Supplement Table B.5.
+
+```{r tab-correlations-species}
+tableB5 <- serc_analysis %>%
+  filter(sp %in% gam_sp) %>%
+  group_by(sp, lifeform) %>%
+  summarise(n              = n(),
+            dbh_soil       = cor(dbh_max, soil.moist),
+            dbh_density    = cor(dbh_max, all_angle_sum10),
+            dbh_overba     = cor(dbh_max, over_ba10),
+            soil_density   = cor(soil.moist, all_angle_sum10),
+            soil_overba    = cor(soil.moist, over_ba10),
+            density_overba = cor(all_angle_sum10, over_ba10),
+            .groups = "drop") %>%
+  mutate(max_abs_r = pmax(abs(dbh_soil), abs(dbh_density), abs(dbh_overba),
+                          abs(soil_density), abs(soil_overba), abs(density_overba))) %>%
+  arrange(lifeform, sp)
+tableB5
+write_csv(tableB5, here("output", "tables", "supplement", "tableB5_predictor_correlations_species.csv"))
 ```
 
 

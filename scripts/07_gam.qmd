@@ -153,6 +153,25 @@ for (i in 1:length(sp_list)){
 dev.table_mgcv
 ```
 
+Supplement Table B.1: smooth terms per species with sample size and deviance explained.
+
+```{r}
+dir.create(here("output", "tables", "supplement"), showWarnings = FALSE, recursive = TRUE)
+dir.create(here("output", "figures", "supplement"), showWarnings = FALSE, recursive = TRUE)
+
+n.table <- gam_data_scale %>%
+  group_by(species) %>%
+  summarise(n = n(), n_multi = sum(multi), .groups = "drop") %>%
+  mutate(species = as.character(species))
+
+tableB1 <- edf.table_mgcv %>%
+  left_join(n.table, by = "species") %>%
+  left_join(dev.table_mgcv, by = c("species" = "sp")) %>%
+  arrange(species, variable)
+rownames(tableB1) <- NULL
+write_csv(tableB1, here("output", "tables", "supplement", "tableB1_gam_smooth_terms.csv"))
+```
+
 
 
 
@@ -263,6 +282,9 @@ k_compare <- left_join(
   arrange(desc(diff_edf))
 
 k_compare
+
+# Supplement Table B.2
+write_csv(k_compare, here("output", "tables", "supplement", "tableB2_k4_vs_k8.csv"))
 ```
 
 ### comparing visuals
@@ -309,7 +331,12 @@ p_trees_k <- preds_compare %>%
   theme_bw() +
   ggtitle("Trees")
 
-p_shrubs_k + p_trees_k + plot_layout(heights = c(0.6, 1), guides = "collect")
+fig_k <- p_shrubs_k + p_trees_k + plot_layout(heights = c(0.6, 1), guides = "collect")
+fig_k
+
+# Supplement Fig. B.1
+ggsave(here("output", "figures", "supplement", "figB1_k4_vs_k8.pdf"), fig_k,
+       width = 190, height = 230, units = "mm", device = "pdf")
 ```
 
 Comparison of k=4 and k=8 in all species and variables. Significance changed only for FRPE neighbourhood density (p = 0.068 with k=4, 0.027 with k=8). With k=8, the edf increased mainly in species with few (multi-stemmed) individuals (ILVE and VIPR soil moisture, VIPR size, FRPE neighbourhood density and overtopping BA), which indicates overfitting. In LIBE3, size and soil moisture became more flexible, without change in significance. We proceed with k=4, because it caps overfitting in species with small sample size.
@@ -331,6 +358,9 @@ for (i in seq_along(sp_list)) {
 
 rownames(conc.table) <- NULL
 conc.table |> arrange(desc(worst))
+
+# Supplement Table B.3
+write_csv(conc.table, here("output", "tables", "supplement", "tableB3_concurvity.csv"))
 ```
 
 #### Checking ROMU
@@ -346,6 +376,7 @@ Maximum concurvity (worst) was 0.74 (R. multiflora, neighbourhood density), main
 ### General Model
 
 ```{r}
+set.seed(42)
 for (i in seq_along(sp_list)){
   res =simulateResiduals(mods_mgcv[[i]])
   plotResiduals(res, main=names(mods_mgcv)[i], quantreg = TRUE)
@@ -355,6 +386,7 @@ for (i in seq_along(sp_list)){
 ### dbh_max
 
 ```{r}
+set.seed(42)
 for (i in seq_along(sp_list)){
   res =simulateResiduals(mods_mgcv[[i]])
   
@@ -367,6 +399,7 @@ for (i in seq_along(sp_list)){
 ### neighborhood density
 
 ```{r}
+set.seed(42)
 for (i in seq_along(sp_list)){
   res =simulateResiduals(mods_mgcv[[i]])
   
@@ -379,6 +412,7 @@ for (i in seq_along(sp_list)){
 ### overtopping basal area
 
 ```{r}
+set.seed(42)
 for (i in seq_along(sp_list)){
   res =simulateResiduals(mods_mgcv[[i]])
   
@@ -391,6 +425,7 @@ for (i in seq_along(sp_list)){
 ### soil mositure
 
 ```{r}
+set.seed(42)
 for (i in seq_along(sp_list)){
   res =simulateResiduals(mods_mgcv[[i]])
   
@@ -398,6 +433,29 @@ for (i in seq_along(sp_list)){
   
   plotResiduals(res,form= dat_sp$soil_s, main=names(mods_mgcv)[i], quantreg = TRUE, rank = FALSE)
 }
+```
+
+### All residual plots in one file (for the repository)
+
+One page per species: QQ plot, residuals vs. predicted and vs. each predictor.
+
+```{r}
+set.seed(42)
+pdf(here("output", "figures", "supplement", "dharma_residuals_species.pdf"),
+    width = 11, height = 7, onefile = TRUE)
+for (i in seq_along(sp_list)) {
+  res    <- simulateResiduals(mods_mgcv[[i]])
+  dat_sp <- gam_data_scale %>% filter(species == sp_list[i])
+  par(mfrow = c(2, 3), oma = c(0, 0, 2, 0))
+  plotQQunif(res)
+  plotResiduals(res, quantreg = TRUE)
+  plotResiduals(res, form = dat_sp$dbhmax_s,   quantreg = TRUE, rank = FALSE, xlab = "dbhmax_s")
+  plotResiduals(res, form = dat_sp$soil_s,     quantreg = TRUE, rank = FALSE, xlab = "soil_s")
+  plotResiduals(res, form = dat_sp$angle10_s,  quantreg = TRUE, rank = FALSE, xlab = "angle10_s")
+  plotResiduals(res, form = dat_sp$overba10_s, quantreg = TRUE, rank = FALSE, xlab = "overba10_s")
+  mtext(sp_list[i], side = 3, outer = TRUE, font = 2)
+}
+dev.off()
 ```
 
 ## Checking Spatial Autocorrelation
@@ -438,8 +496,11 @@ moran_table <- map_dfr(sp_list, function(sp) {
     p.value  = ifelse(test$p.value < 0.001, "< 0.001",
                       as.character(round(test$p.value, 4)))
   )
-}) 
+})
 moran_table
+
+# Supplement Table B.4
+write_csv(moran_table, here("output", "tables", "supplement", "tableB4_moran.csv"))
 ```
 
 ## Save final models (after diagnostics)
