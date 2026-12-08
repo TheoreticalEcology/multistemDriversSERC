@@ -157,7 +157,8 @@ Supplement Table B.1: smooth terms per species with sample size and deviance exp
 
 ```{r}
 dir.create(here("output", "tables", "supplement"), showWarnings = FALSE, recursive = TRUE)
-dir.create(here("output", "figures", "supplement"), showWarnings = FALSE, recursive = TRUE)
+dir.create(here("output", "tables", "additional"), showWarnings = FALSE, recursive = TRUE)
+dir.create(here("output", "figures", "additional"), showWarnings = FALSE, recursive = TRUE)
 
 n.table <- gam_data_scale %>%
   group_by(species) %>%
@@ -283,8 +284,8 @@ k_compare <- left_join(
 
 k_compare
 
-# Supplement Table B.2
-write_csv(k_compare, here("output", "tables", "supplement", "tableB2_k4_vs_k8.csv"))
+# repository only
+write_csv(k_compare, here("output", "tables", "additional", "k4_vs_k8.csv"))
 ```
 
 ### comparing visuals
@@ -334,8 +335,8 @@ p_trees_k <- preds_compare %>%
 fig_k <- p_shrubs_k + p_trees_k + plot_layout(heights = c(0.6, 1), guides = "collect")
 fig_k
 
-# Supplement Fig. B.1
-ggsave(here("output", "figures", "supplement", "figB1_k4_vs_k8.pdf"), fig_k,
+# repository only
+ggsave(here("output", "figures", "additional", "k4_vs_k8.pdf"), fig_k,
        width = 190, height = 230, units = "mm", device = "pdf")
 ```
 
@@ -359,8 +360,8 @@ for (i in seq_along(sp_list)) {
 rownames(conc.table) <- NULL
 conc.table |> arrange(desc(worst))
 
-# Supplement Table B.3
-write_csv(conc.table, here("output", "tables", "supplement", "tableB3_concurvity.csv"))
+# Supplement Table B.2
+write_csv(conc.table, here("output", "tables", "supplement", "tableB2_concurvity.csv"))
 ```
 
 #### Checking ROMU
@@ -441,7 +442,7 @@ One page per species: QQ plot, residuals vs. predicted and vs. each predictor.
 
 ```{r}
 set.seed(42)
-pdf(here("output", "figures", "supplement", "dharma_residuals_species.pdf"),
+pdf(here("output", "figures", "additional", "dharma_residuals_species.pdf"),
     width = 11, height = 7, onefile = TRUE)
 for (i in seq_along(sp_list)) {
   res    <- simulateResiduals(mods_mgcv[[i]])
@@ -499,8 +500,8 @@ moran_table <- map_dfr(sp_list, function(sp) {
 })
 moran_table
 
-# Supplement Table B.4
-write_csv(moran_table, here("output", "tables", "supplement", "tableB4_moran.csv"))
+# Supplement Table B.3
+write_csv(moran_table, here("output", "tables", "supplement", "tableB3_moran.csv"))
 ```
 
 ## Save final models (after diagnostics)

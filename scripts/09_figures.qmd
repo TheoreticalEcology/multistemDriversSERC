@@ -46,11 +46,11 @@ get_legend <- function(p) {
 }
 ```
 
-# Site map and soil moisture (manuscript Fig. 1)
+# Figure 1: Site map and soil moisture
 
 (A) Kriged soil moisture with the analysed individuals. (B) Plot location on the USGS topographic base map (public domain; stored in `data/raw/usgs_topo_basemap.tif`).
 
-```{r fig0-soil}
+```{r fig1-soil}
 theme_map <- theme_classic(base_size = base_size) +
   theme(axis.line = element_blank(), axis.text = element_blank(), axis.ticks = element_blank(),
         axis.title = element_blank(), panel.border = element_rect(colour = "black", fill = NA),
@@ -75,7 +75,7 @@ p_soil <- ggplot() +
         legend.spacing.x = unit(5, "mm"), legend.margin = margin(0, 0, 0, 0))
 ```
 
-```{r fig0-site}
+```{r fig1-site}
 # plot corner, Maryland State Plane (EPSG:26985)
 x0 <- 438020.193
 y0 <- 135593.497
@@ -113,22 +113,23 @@ p_site <- ggplot() +
   theme_map
 ```
 
-```{r fig0-combine}
+```{r fig1-combine}
 #| fig-width: 7.5
 #| fig-height: 4.6
 
-fig0 <- wrap_elements(full = get_legend(p_soil)) + plot_spacer() +
+fig1 <- wrap_elements(full = get_legend(p_soil)) + plot_spacer() +
   (p_soil + theme(legend.position = "none")) + p_site +
   plot_layout(design = "AB\nCD", heights = c(0.12, 1), widths = c(1.33, 1))
-fig0
+fig1
 
-ggsave(here("figures", "fig_site_soilmoisture.pdf"), fig0,
+dir.create(here("output", "figures", "main"), showWarnings = FALSE, recursive = TRUE)
+ggsave(here("output", "figures", "main", "fig1_site_soilmoisture.pdf"), fig1,
        width = 190, height = 118, units = "mm", device = "pdf")
-ggsave(here("figures", "fig_site_soilmoisture.png"), fig0,
+ggsave(here("output", "figures", "main", "fig1_site_soilmoisture.png"), fig1,
        width = 190, height = 118, units = "mm", dpi = 300)
 ```
 
-# Figure 1: Species overview (manuscript Fig. 2)
+# Figure 2: Species overview
 
 (A) Distribution of stem numbers per species: 29 species with \>= 20 individuals, lianas excluded, sorted by the proportion of multi-stemmed individuals.\
 (B) Proportion of multi-stemmed individuals vs. species maximum size: 29 species, the 10 GAM species coloured by life form.
@@ -136,7 +137,7 @@ ggsave(here("figures", "fig_site_soilmoisture.png"), fig0,
 
 Inputs: `05_descriptive_results.qmd` (species table, model predictions) and `06_stem_ratio_descriptive.qmd` (stem ratio by life form).
 
-```{r fig1-data}
+```{r fig2-data}
 propMS_sp   <- read_csv(here("output", "tables", "propMS_size_species.csv"))
 propMS_pred <- read_csv(here("output", "tables", "propMS_size_pred.csv"))
 ratio <- read_csv(here("output", "tables", "stem_ratio_by_class_lifeform.csv")) %>%
@@ -164,7 +165,7 @@ stopifnot(length(gam_sp) == 10)
 
 ## (A) Stem number distribution
 
-```{r fig1-panel-a}
+```{r fig2-panel-a}
 #| fig-width: 4
 #| fig-height: 6.5
 
@@ -219,7 +220,7 @@ p_A
 
 Species maximum size: mean basal-area-equivalent DBH of the six largest individuals.
 
-```{r fig1-panel-b}
+```{r fig2-panel-b}
 #| fig-width: 4
 #| fig-height: 3.5
 
@@ -272,7 +273,7 @@ p_B
 
 ## (C) Relative size of the second stem
 
-```{r fig1-panel-c}
+```{r fig2-panel-c}
 #| fig-width: 4
 #| fig-height: 3.5
 
@@ -304,24 +305,24 @@ p_C
 
 ## Combined figure
 
-```{r fig1-combine}
+```{r fig2-combine}
 #| fig-width: 7.5
 #| fig-height: 6.7
 
 
-fig1 <- p_A + free(p_B) + p_C +
+fig2 <- p_A + free(p_B) + p_C +
   plot_layout(design = "AB\nAC", widths = c(1, 1), heights = c(1.3, 0.9)) +
   plot_annotation(tag_levels = "A", tag_prefix = "(", tag_suffix = ")") &
   theme(plot.tag = element_text(size = base_size + 1, face = "bold"))
-fig1
+fig2
 
-ggsave(here("figures", "fig1_species_overview.pdf"), fig1,
+ggsave(here("output", "figures", "main", "fig2_species_overview.pdf"), fig2,
        width = 190, height = 170, units = "mm", device = "pdf")
-ggsave(here("figures", "fig1_species_overview.png"), fig1,
+ggsave(here("output", "figures", "main", "fig2_species_overview.png"), fig2,
        width = 190, height = 170, units = "mm", dpi = 300)
 ```
 
-# Figure 2: GAM effects and meta-regression (manuscript Fig. 3)
+# Figure 3: GAM effects and meta-regression
 
 One row per predictor. (A, B) Species-specific GAM effects (predicted probability of being multi-stemmed) for shrubs and trees, without confidence bands. (C) Meta-regression of the average marginal effects (AME, change in log-odds per SD of the predictor; SD calculated across all ten species): open diamonds = random-effects estimate across all species (no moderator) and per life form (Knapp-Hartung 95% CI), points = species. Arrows: confidence interval extends beyond the axis. Above each panel in (C): tree - shrub difference from the meta-regression with life form as moderator (p with three decimals).
 
@@ -329,7 +330,7 @@ The figure is built from one plot per cell (4 rows x 3 columns), so that the row
 
 Inputs: `07_gam.qmd` (predictions) and `08_meta.qmd` (species AMEs, pooled AMEs per life form, tree-shrub difference, pooled AMEs across all species).
 
-```{r fig2-data}
+```{r fig3-data}
 gam_preds  <- read_csv(here("output", "tables", "gam_preds.csv"))
 ame_sp     <- read_csv(here("output", "tables", "ame_species.csv"))
 ame_pooled <- read_csv(here("output", "tables", "ame_pooled.csv"))
@@ -363,7 +364,7 @@ tree_labels  <- parse(text = paste0("italic('", sp_names$short[match(tree_sp, sp
 
 ## (A, B) GAM effects
 
-```{r fig2-gam}
+```{r fig3-gam}
 gam_plot <- gam_preds %>%
   group_by(species, variable) %>%
   arrange(x, .by_group = TRUE) %>%
@@ -409,7 +410,7 @@ for (v in var_levels) {
 
 Forest plot per predictor: all species first, then shrubs and trees (pooled estimate, then species). Long species CIs are cut at the axis limit (arrow); the limit is set by the species estimates and the pooled CIs.
 
-```{r fig2-meta}
+```{r fig3-meta}
 meta_dat <- bind_rows(
   ame_total  %>% mutate(level = "pooled", lifeform = "all", species = "ALL"),
   ame_pooled %>% mutate(level = "pooled",
@@ -485,7 +486,7 @@ for (v in var_levels) {
 
 ## Combined figure
 
-```{r fig2-combine}
+```{r fig3-combine}
 #| fig-width: 7.5
 #| fig-height: 10.2
 
@@ -518,17 +519,58 @@ grid_cells <- list(cells_A[[1]], cells_B[[1]], cells_C[[1]], plot_spacer(),
                    cells_A[[4]], cells_B[[4]], cells_C[[4]],
                    legend_row)
 
-fig2 <- wrap_plots(grid_cells, design = "ABC\nDDD\nEFG\nHHH\nIJK\nLLL\nMNO\nPPP",
+fig3 <- wrap_plots(grid_cells, design = "ABC\nDDD\nEFG\nHHH\nIJK\nLLL\nMNO\nPPP",
                    widths = c(1, 1, 1.3),
                    heights = c(1, 0.12, 1, 0.12, 1, 0.12, 1, 0.42)) &
   theme(legend.position = "none",   # legends are drawn in the bottom row
         plot.tag = element_text(size = base_size + 1, face = "bold"))
-fig2
+fig3
 
-ggsave(here("figures", "fig2_gam_meta.pdf"), fig2,
+ggsave(here("output", "figures", "main", "fig3_gam_meta.pdf"), fig3,
        width = 190, height = 260, units = "mm", device = "pdf")
-ggsave(here("figures", "fig2_gam_meta.png"), fig2,
+ggsave(here("output", "figures", "main", "fig3_gam_meta.png"), fig3,
        width = 190, height = 260, units = "mm", dpi = 300)
+```
+
+# Supplement: GAM effects with 95% CI (Fig. B.1 shrubs, Fig. B.2 trees)
+
+```{r figS-gam-ci}
+var_labels_parsed <- c(dbhmax_s   = "'Largest stem DBH (mm)'",
+                       soil_s     = "'Soil moisture (%VWC)'",
+                       angle10_s  = "'Neighbourhood density'",
+                       overba10_s = "'Overtopping basal area (' * m^2 ~ ha^-1 * ')'")
+sp_parsed <- setNames(paste0("italic('", sp_names$short, "')"), sp_names$sp)
+
+dat_ci <- gam_plot %>%
+  mutate(sp_lab   = factor(sp_parsed[species], levels = sp_parsed[c(shrub_sp, tree_sp)]),
+         variable = factor(var_labels_parsed[variable], levels = var_labels_parsed))
+
+p_ci <- ggplot(dat_ci, aes(x_orig, predicted, colour = species, fill = species)) +
+  geom_ribbon(aes(ymin = conf.low, ymax = conf.high), alpha = 0.25, colour = NA) +
+  geom_line(linewidth = 0.6) +
+  facet_grid(sp_lab ~ variable, scales = "free", switch = "x", labeller = label_parsed) +
+  scale_colour_manual(values = c(shrub_cols, tree_cols), guide = "none") +
+  scale_fill_manual(values = c(shrub_cols, tree_cols), guide = "none") +
+  scale_y_continuous(limits = c(0, NA), n.breaks = 3) +
+  labs(x = NULL, y = "P(multi-stemmed)") +
+  theme_classic(base_size = base_size - 1) +
+  theme(strip.placement = "outside", strip.background = element_blank(),
+        strip.text.y = element_text(angle = 0, hjust = 0),
+        panel.border = element_rect(colour = "grey40", fill = NA),
+        panel.spacing.x = unit(4, "mm"))
+
+p_ci_shrubs <- p_ci %+% filter(dat_ci, lifeform == "shrub")
+p_ci_trees  <- p_ci %+% filter(dat_ci, lifeform == "tree")
+
+dir.create(here("output", "figures", "supplement"), showWarnings = FALSE, recursive = TRUE)
+ggsave(here("output", "figures", "supplement", "figB1_gam_ci_shrubs.pdf"), p_ci_shrubs,
+       width = 190, height = 193, units = "mm", device = "pdf")
+ggsave(here("output", "figures", "supplement", "figB1_gam_ci_shrubs.png"), p_ci_shrubs,
+       width = 190, height = 193, units = "mm", dpi = 300)
+ggsave(here("output", "figures", "supplement", "figB2_gam_ci_trees.pdf"), p_ci_trees,
+       width = 190, height = 277, units = "mm", device = "pdf")
+ggsave(here("output", "figures", "supplement", "figB2_gam_ci_trees.png"), p_ci_trees,
+       width = 190, height = 277, units = "mm", dpi = 300)
 ```
 
 # Session info
