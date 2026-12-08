@@ -296,7 +296,7 @@ p_C <- ratio %>%
   scale_colour_manual(values = lf_cols, guide = "none") +  # legend is shown in (A)
   coord_cartesian(ylim = c(0, 1.02)) +
   labs(x = "Main-stem DBH class (mm)",
-       y = "Second / largest stem DBH") +
+       y = "Second / largest stem DBH (r)") +
   theme_classic(base_size = base_size) +
   theme(panel.border = element_rect(colour = "black", fill = NA),
         plot.margin  = margin(5.5, 12, 5.5, 5.5))
