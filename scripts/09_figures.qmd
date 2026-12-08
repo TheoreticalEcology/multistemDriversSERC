@@ -21,9 +21,13 @@ library(here)
 here::i_am("scripts/09_figures.qmd")
 library(tidyverse)
 library(patchwork)
-library(ggrepel)
+library(sf)
+library(maptiles)
+library(terra)
+library(tidyterra)
 
 load(here("data", "clean", "serc_analysis.Rdata"))
+load(here("data", "clean", "soil_moisture_grid.Rdata"))
 ```
 
 Shared settings for all figures.
@@ -33,9 +37,98 @@ lf_cols <- c(shrub = "darkgreen", tree = "purple")
 
 base_size <- 10   # font size (pt) of all panels
 text_size <- 2.8  # size of text inside the panels (mm, ~8 pt)
+
+get_legend <- function(p) {
+  g   <- ggplotGrob(p)
+  idx <- which(grepl("^guide-box", g$layout$name) &
+               !vapply(g$grobs, inherits, logical(1), "zeroGrob"))
+  gtable::gtable_add_rows(g$grobs[[idx[1]]], unit(1, "null"), pos = -1)
+}
 ```
 
-# Figure 1: Species overview
+# Site map and soil moisture (manuscript Fig. 1)
+
+(A) Kriged soil moisture with the analysed individuals. (B) Plot location on the USGS topographic base map (public domain; stored in `data/raw/usgs_topo_basemap.tif`).
+
+```{r fig0-soil}
+theme_map <- theme_classic(base_size = base_size) +
+  theme(axis.line = element_blank(), axis.text = element_blank(), axis.ticks = element_blank(),
+        axis.title = element_blank(), panel.border = element_rect(colour = "black", fill = NA),
+        plot.tag = element_text(face = "bold"))
+
+p_soil <- ggplot() +
+  geom_raster(data = soil_grid, aes(x, y, fill = soil.moist), interpolate = TRUE) +
+  geom_point(data = serc_analysis, aes(gx, gy, colour = "Analysed individuals"),
+             size = 0.08, alpha = 0.35) +
+  scale_colour_manual(values = "grey15", name = NULL,
+                      guide = guide_legend(override.aes = list(size = 1.5, alpha = 1),
+                                           theme = theme(legend.key.width = unit(3, "mm")))) +
+  scale_fill_gradient(low = "grey100", high = "#08519C", limits = c(0, 100),
+                      oob = scales::squish, name = "Soil moisture (%VWC)",
+                      guide = guide_colourbar(title.position = "top",
+                                              theme = theme(legend.key.width = unit(30, "mm"),
+                                                            legend.key.height = unit(3, "mm")))) +
+  coord_equal(expand = FALSE) +
+  labs(tag = "(A)") +
+  theme_map +
+  theme(legend.position = "top", legend.justification = "right", legend.box.just = "bottom",
+        legend.spacing.x = unit(5, "mm"), legend.margin = margin(0, 0, 0, 0))
+```
+
+```{r fig0-site}
+# plot corner, Maryland State Plane (EPSG:26985)
+x0 <- 438020.193
+y0 <- 135593.497
+plot_sq <- st_as_sfc(st_bbox(c(xmin = x0, ymin = y0, xmax = x0 + 400, ymax = y0 + 400),
+                             crs = st_crs(26985))) %>%
+  st_transform(3857)
+plot_bb <- st_bbox(plot_sq)
+ctr <- st_coordinates(st_centroid(plot_sq))
+
+map_bb <- st_bbox(c(xmin = ctr[1] - 1500, xmax = ctr[1] + 4500,
+                    ymin = ctr[2] - 5000, ymax = ctr[2] + 3000), crs = st_crs(3857))
+
+# USGS base map, downloaded only if the file is missing
+basemap_file <- here("data", "raw", "usgs_topo_basemap.tif")
+if (!file.exists(basemap_file)) {
+  usgs <- create_provider(
+    name = "USGSTopo",
+    url = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}?format=jpg",
+    citation = "USGS The National Map")
+  writeRaster(get_tiles(st_as_sfc(map_bb), provider = usgs, zoom = 14, crop = TRUE), basemap_file)
+}
+tiles <- rast(basemap_file)
+
+p_site <- ggplot() +
+  geom_spatraster_rgb(data = tiles, maxcell = Inf) +
+  geom_sf(data = plot_sq, fill = NA, colour = "black", linewidth = 0.7) +
+  annotate("label", x = mean(plot_bb[c("xmin", "xmax")]), y = plot_bb["ymin"] - 80,
+           label = "400 m", vjust = 1, size = 2.6, fontface = "bold",
+           fill = "white", border.colour = NA) +
+  annotate("label", x = map_bb["xmax"] - 100, y = map_bb["ymin"] + 100,
+           label = "Basemap: USGS The National Map", hjust = 1, vjust = 0, size = 2,
+           fill = "white", border.colour = NA) +
+  coord_sf(crs = 3857, expand = FALSE) +
+  labs(tag = "(B)") +
+  theme_map
+```
+
+```{r fig0-combine}
+#| fig-width: 7.5
+#| fig-height: 4.6
+
+fig0 <- wrap_elements(full = get_legend(p_soil)) + plot_spacer() +
+  (p_soil + theme(legend.position = "none")) + p_site +
+  plot_layout(design = "AB\nCD", heights = c(0.12, 1), widths = c(1.33, 1))
+fig0
+
+ggsave(here("figures", "fig_site_soilmoisture.pdf"), fig0,
+       width = 190, height = 118, units = "mm", device = "pdf")
+ggsave(here("figures", "fig_site_soilmoisture.png"), fig0,
+       width = 190, height = 118, units = "mm", dpi = 300)
+```
+
+# Figure 1: Species overview (manuscript Fig. 2)
 
 (A) Distribution of stem numbers per species: 29 species with \>= 20 individuals, lianas excluded, sorted by the proportion of multi-stemmed individuals.\
 (B) Proportion of multi-stemmed individuals vs. species maximum size: 29 species, the 10 GAM species coloured by life form.
@@ -133,31 +226,36 @@ Species maximum size: mean basal-area-equivalent DBH of the six largest individu
 dat_B <- propMS_sp %>%
   select(-lifeform) %>%
   left_join(select(sp_overview, sp, speciesname, lifeform), by = "sp") %>%
-  mutate(highlight = sp %in% gam_sp,
-         labelled  = highlight | sp == "LIGUS2", 
-         lab_hjust = if_else(sp %in% c("LITU", "FAGR", "FRPE"), 0.9, 0.5),
-         short     = if_else(grepl(" sp\\.$", speciesname), speciesname,
-                             sub("^(\\w)\\w* ", "\\1. ", speciesname)))   # "Rosa multiflora" -> "R. multiflora"
+  mutate(short = if_else(grepl(" sp\\.$", speciesname), speciesname,
+                         sub("^(\\w)\\w* ", "\\1. ", speciesname)))   # "Rosa multiflora" -> "R. multiflora"
+
+# label positions (x: mm, y: %)
+lab_pos <- tribble(
+  ~sp,      ~lab_x, ~lab_y, ~hjust,
+  "LIGUS2",  230,    86,     0,
+  "ROMU",    230,    63,     0,
+  "LIBE3",   230,    53,     0,
+  "VIPR",    230,    43,     0,
+  "ILVE",    230,    33,     0,
+  "CACA18",  330,    21,     0,
+  "FRPE",    960,    50,     0,
+  "FAGR",   1010,    42,     0,
+  "ACRU",   1060,    34,     0,
+  "LIST2",  1110,    26,     0,
+  "LITU",   1480,    12,     1) %>%
+  left_join(select(dat_B, sp, short, max.dbh, propMS), by = "sp")
+stopifnot(!any(is.na(lab_pos$short)))
 
 p_B <- ggplot(dat_B, aes(max.dbh, propMS)) +
   geom_ribbon(data = propMS_pred,
               aes(x = x, ymin = conf.low * 100, ymax = conf.high * 100),
               fill = "grey80", inherit.aes = FALSE) +
   geom_line(data = propMS_pred, aes(x = x, y = predicted * 100)) +
+  geom_segment(data = lab_pos, aes(x = max.dbh, y = propMS, xend = lab_x, yend = lab_y - 1.5),
+               colour = "grey55", linewidth = 0.3) +
   geom_point(aes(size = n.tot, col = lifeform), shape = 16, stroke = 0.3) +
-  geom_text_repel(data = filter(dat_B, labelled, lifeform == "shrub"),
-                  aes(label = short),
-                  nudge_x = 100, hjust = 0, direction = "y", box.padding = 0.3,
-                  fontface = "italic", size = text_size, min.segment.length = 0,
-                  segment.colour = "grey50", segment.size = 0.3,
-                  max.overlaps = Inf, seed = 42) +
-  geom_text_repel(data = filter(dat_B, labelled, lifeform == "tree"),
-                  aes(label = short, hjust = lab_hjust),
-                  nudge_y = 18, direction = "y", box.padding = 0.3,
-                  xlim = c(NA, 1700),
-                  fontface = "italic", size = text_size, min.segment.length = 0,
-                  segment.colour = "grey50", segment.size = 0.3,
-                  max.overlaps = Inf, seed = 42) +
+  geom_text(data = lab_pos, aes(x = lab_x, y = lab_y, label = short, hjust = hjust),
+            vjust = 0, fontface = "italic", size = text_size) +
   scale_color_manual(values = c(lf_cols, other = "grey60"), guide = "none") +
   scale_size_area(name = "Individuals (n)", max_size = 6,
                   breaks = c(30, 3000, 6000)) +
@@ -217,16 +315,15 @@ fig1 <- p_A + free(p_B) + p_C +
   theme(plot.tag = element_text(size = base_size + 1, face = "bold"))
 fig1
 
-# 190 mm: full page width (check in the Elsevier artwork guide)
 ggsave(here("figures", "fig1_species_overview.pdf"), fig1,
        width = 190, height = 170, units = "mm", device = "pdf")
 ggsave(here("figures", "fig1_species_overview.png"), fig1,
        width = 190, height = 170, units = "mm", dpi = 300)
 ```
 
-# Figure 2: GAM effects and meta-analysis
+# Figure 2: GAM effects and meta-regression (manuscript Fig. 3)
 
-One row per predictor. (A, B) Species-specific GAM effects (predicted probability of being multi-stemmed) for shrubs and trees; solid lines and ribbons (95% CI): smooth term p \< 0.05, dashed: n.s. (C) Average marginal effects (AME, change in log-odds per SD of the predictor; SD calculated across all ten species): open diamonds = random-effects meta-analysis across all species (no moderator) and per life form (Knapp-Hartung 95% CI), points = species. Arrows: confidence interval extends beyond the axis. Above each panel in (C): tree - shrub difference from the meta-regression with life form as moderator.
+One row per predictor. (A, B) Species-specific GAM effects (predicted probability of being multi-stemmed) for shrubs and trees, without confidence bands. (C) Meta-regression of the average marginal effects (AME, change in log-odds per SD of the predictor; SD calculated across all ten species): open diamonds = random-effects estimate across all species (no moderator) and per life form (Knapp-Hartung 95% CI), points = species. Arrows: confidence interval extends beyond the axis. Above each panel in (C): tree - shrub difference from the meta-regression with life form as moderator (p with three decimals).
 
 The figure is built from one plot per cell (4 rows x 3 columns), so that the rows of A, B and C are aligned.
 
@@ -240,10 +337,10 @@ ame_diff   <- read_csv(here("output", "tables", "ame_lifeform_diff.csv"))
 ame_total  <- read_csv(here("output", "tables", "ame_total.csv"))
 
 var_levels <- c("dbhmax_s", "soil_s", "angle10_s", "overba10_s")
-var_labels_gam <- c(dbhmax_s   = "Largest stem DBH (mm)",
-                    soil_s     = "Soil moisture (%VWC)",
-                    angle10_s  = "Neighbourhood density",
-                    overba10_s = "Overtopping basal area (m\u00b2/ha)")
+var_labels_gam <- list(dbhmax_s   = "Largest stem DBH (mm)",
+                       soil_s     = "Soil moisture (%VWC)",
+                       angle10_s  = "Neighbourhood density",
+                       overba10_s = expression("Overtopping basal area (" * m^2 ~ ha^-1 * ")"))
 var_labels_meta <- c(dbhmax_s   = "Size",
                      soil_s     = "Soil moisture",
                      angle10_s  = "Neighbourhood density",
@@ -253,12 +350,10 @@ shrub_sp <- sort(unique(gam_preds$species[gam_preds$lifeform == "shrub"]))
 tree_sp  <- sort(unique(gam_preds$species[gam_preds$lifeform == "tree"]))
 stopifnot(length(shrub_sp) == 4, length(tree_sp) == 6)
 
-# one colour per species (10 colours); species are also named in (C)
 shrub_cols <- setNames(c("#E69F00", "#56B4E9", "#009E73", "#CC79A7"), shrub_sp)
-tree_cols  <- setNames(c("#0072B2", "#D55E00", "#000000", "#999999", "#882255", "#DDCC77"),
+tree_cols  <- setNames(c("#0072B2", "#D55E00", "#332288", "#999999", "#882255", "#DDCC77"),
                        tree_sp)
 
-# "Acer rubrum" -> italic "A. rubrum" for the legends
 sp_names <- serc_analysis %>%
   distinct(sp, speciesname) %>%
   mutate(short = sub("^(\\w)\\w* ", "\\1. ", speciesname))
@@ -272,32 +367,18 @@ tree_labels  <- parse(text = paste0("italic('", sp_names$short[match(tree_sp, sp
 gam_plot <- gam_preds %>%
   group_by(species, variable) %>%
   arrange(x, .by_group = TRUE) %>%
-  # ~100 points per curve, otherwise dashed lines are drawn as solid
   slice(unique(round(seq(1, n(), length.out = 100)))) %>%
-  ungroup() %>%
-  mutate(significant = if_else(significant, "p < 0.05", "n.s."),
-         conf.low    = pmax(conf.low, 0),
-         conf.high   = pmin(conf.high, 1))
+  ungroup()
 
 gam_shrub <- filter(gam_plot, lifeform == "shrub")
 gam_tree  <- filter(gam_plot, lifeform == "tree")
 
-# y-axis limit per row from the curves (+15%), not from the CIs;
-# wider CIs are cut at this limit (mention in caption)
-tree_ylim <- gam_tree %>%
-  group_by(variable) %>%
-  summarise(y_max = 1.15 * max(predicted))
-
-gam_tree <- gam_tree %>%
-  left_join(tree_ylim, by = "variable") %>%
-  mutate(conf.high = pmin(conf.high, y_max))
-
 theme_cell <- theme_classic(base_size = base_size) +
   theme(plot.title    = element_text(face = "bold", hjust = 0.5),
         plot.subtitle = element_text(hjust = 0.5, size = base_size - 1),
+        axis.title    = element_text(size = base_size - 1),
         plot.margin   = margin(3, 6, 3, 3))
 
-# one plot per predictor
 cells_A <- list()
 cells_B <- list()
 
@@ -305,38 +386,26 @@ for (v in var_levels) {
   dat_shrub <- filter(gam_shrub, variable == v)
   dat_tree  <- filter(gam_tree,  variable == v)
 
-  cells_A[[v]] <- ggplot(dat_shrub, aes(x_orig, predicted, colour = species, linetype = significant)) +
-    geom_ribbon(data = filter(dat_shrub, significant == "p < 0.05"),
-                aes(ymin = conf.low, ymax = conf.high, fill = species),
-                alpha = 0.15, colour = NA, show.legend = FALSE) +
+  cells_A[[v]] <- ggplot(dat_shrub, aes(x_orig, predicted, colour = species)) +
     geom_line(linewidth = 0.6) +
     scale_colour_manual(values = shrub_cols, breaks = shrub_sp, labels = shrub_labels,
                         name = "Shrubs") +
-    scale_fill_manual(values = shrub_cols, guide = "none") +
-    scale_linetype_manual(values = c("p < 0.05" = "solid", "n.s." = "dashed"),
-                          name = "Smooth term") +
     scale_y_continuous(limits = c(0, 1), breaks = c(0, 0.5, 1)) +
     labs(x = var_labels_gam[[v]], y = "P(multi-stemmed)") +
     theme_cell
 
   # trees: own y-axis per row
-  cells_B[[v]] <- ggplot(dat_tree, aes(x_orig, predicted, colour = species, linetype = significant)) +
-    geom_ribbon(data = filter(dat_tree, significant == "p < 0.05"),
-                aes(ymin = conf.low, ymax = conf.high, fill = species),
-                alpha = 0.15, colour = NA, show.legend = FALSE) +
+  cells_B[[v]] <- ggplot(dat_tree, aes(x_orig, predicted, colour = species)) +
     geom_line(linewidth = 0.6) +
     scale_colour_manual(values = tree_cols, breaks = tree_sp, labels = tree_labels,
                         name = "Trees") +
-    scale_fill_manual(values = tree_cols, guide = "none") +
-    scale_linetype_manual(values = c("p < 0.05" = "solid", "n.s." = "dashed"),
-                          name = "Smooth term") +
     scale_y_continuous(limits = c(0, NA)) +
     labs(x = var_labels_gam[[v]], y = NULL) +
     theme_cell
 }
 ```
 
-## (C) Meta-analysis of the AMEs
+## (C) Meta-regression of the AMEs
 
 Forest plot per predictor: all species first, then shrubs and trees (pooled estimate, then species). Long species CIs are cut at the axis limit (arrow); the limit is set by the species estimates and the pooled CIs.
 
@@ -348,14 +417,13 @@ meta_dat <- bind_rows(
   ame_sp     %>% select(term, estimate, conf.low, conf.high, lifeform, species) %>%
     mutate(level = "species"))
 
-# axis limits per predictor (+8 %)
 meta_lims <- meta_dat %>%
   group_by(term) %>%
   summarise(lo = min(c(estimate, conf.low[level == "pooled"])),
             hi = max(c(estimate, conf.high[level == "pooled"]))) %>%
   mutate(pad = 0.08 * (hi - lo), lo = lo - pad, hi = hi + pad)
 
-# CIs beyond the limits are cut and get an arrow
+# CIs beyond the axis limits are cut (arrow)
 meta_dat <- meta_dat %>%
   left_join(meta_lims, by = "term") %>%
   mutate(cut_low  = conf.low < lo,
@@ -363,9 +431,8 @@ meta_dat <- meta_dat %>%
          low_c    = pmax(conf.low, lo),
          high_c   = pmin(conf.high, hi))
 
-# row positions: all species, shrubs (pooled + species), trees (pooled + species)
 meta_pos <- tibble(species = c("ALL", "SHRUBS", shrub_sp, "TREES", tree_sp),
-                   pos     = c(1, 2.2, 2.2 + 0.6 * (1:4), 5.6, 5.6 + 0.6 * (1:6)))
+                   pos     = c(1, 2.1, 2.1 + 0.75 * (1:4), 5.9, 5.9 + 0.75 * (1:6)))
 meta_dat <- meta_dat %>% left_join(meta_pos, by = "species")
 
 meta_labels <- c("bold('All species')", "bold('Shrubs')",
@@ -373,8 +440,7 @@ meta_labels <- c("bold('All species')", "bold('Shrubs')",
                  "bold('Trees')",
                  paste0("italic('", sp_names$short[match(tree_sp, sp_names$sp)], "')"))
 
-# grey bands behind the life forms
-meta_bands <- tibble(ymin = c(1.9, 5.3), ymax = c(4.9, 9.5))
+meta_bands <- tibble(ymin = c(1.75, 5.55), ymax = c(5.45, 10.75))
 
 meta_arrow <- arrow(length = unit(0.8, "mm"), angle = 25, type = "open")
 
@@ -389,7 +455,6 @@ for (v in var_levels) {
     geom_rect(data = meta_bands, aes(xmin = -Inf, xmax = Inf, ymin = ymin, ymax = ymax),
               fill = "grey94") +
     geom_vline(xintercept = 0, linetype = "dashed", colour = "grey50") +
-    # invisible points set the axis limits
     geom_blank(data = d_sp, aes(x = lo, y = 1)) +
     geom_blank(data = d_sp, aes(x = hi, y = 1)) +
     geom_segment(data = d_sp, aes(x = low_c, xend = high_c, y = pos, yend = pos, colour = species),
@@ -401,7 +466,6 @@ for (v in var_levels) {
                  aes(x = estimate, xend = low_c, y = pos, yend = pos, colour = species),
                  linewidth = 0.5, arrow = meta_arrow) +
     geom_point(data = d_sp, aes(x = estimate, y = pos, colour = species), size = 1.4) +
-    # pooled estimates: black, thin CI, open diamond
     geom_linerange(data = d_pool, aes(y = pos, xmin = conf.low, xmax = conf.high),
                    linewidth = 0.9) +
     geom_point(data = d_pool, aes(x = estimate, y = pos),
@@ -411,10 +475,10 @@ for (v in var_levels) {
                     expand = expansion(add = 0.4)) +
     labs(subtitle = paste0(var_labels_meta[[v]], "\n(tree - shrub: ",
                            sprintf("%.2f", d_diff$diff_tree_shrub), ", p = ",
-                           sprintf("%.2f", d_diff$p.value), ")"),
+                           sprintf("%.3f", d_diff$p.value), ")"),
          x = "Change in log-odds per SD", y = NULL) +
     theme_cell +
-    theme(axis.text.y  = element_text(size = base_size - 3),
+    theme(axis.text.y  = element_text(size = base_size - 2, colour = "black"),
           axis.ticks.y = element_blank())
 }
 ```
@@ -423,61 +487,48 @@ for (v in var_levels) {
 
 ```{r fig2-combine}
 #| fig-width: 7.5
-#| fig-height: 11
+#| fig-height: 10.2
 
-# titles and panel tags only in the first row
 cells_A[[1]] <- cells_A[[1]] + labs(title = "Shrubs", tag = "(A)")
 cells_B[[1]] <- cells_B[[1]] + labs(title = "Trees",  tag = "(B)")
-cells_C[[1]] <- cells_C[[1]] + labs(title = "Meta-analysis", tag = "(C)")
-
-# Legends built separately: Shrubs + Smooth term below (A), Trees below (B)
-get_legend <- function(p) {
-  g   <- ggplotGrob(p)
-  idx <- which(grepl("^guide-box", g$layout$name) &
-               !vapply(g$grobs, inherits, logical(1), "zeroGrob"))
-  leg <- g$grobs[[idx[1]]]
-  # empty row below the legend: legend sits at the top of its area
-  gtable::gtable_add_rows(leg, unit(1, "null"), pos = -1)
-}
+cells_C[[1]] <- cells_C[[1]] + labs(title = "Meta-regression", tag = "(C)")
 
 leg_theme <- theme(legend.position      = "bottom",
                    legend.box           = "vertical",   # Smooth term below Shrubs
                    legend.box.just      = "left",
                    legend.justification = "top",
-                   # left-align the italic species names; space between legend columns
                    legend.text = element_text(hjust = 0, size = base_size - 2,
                                               margin = margin(l = 2, r = 5)),
                    legend.key.width = unit(6.5, "mm"))
 
 leg_shrub <- get_legend(
   cells_A[[1]] + leg_theme +
-    guides(colour   = guide_legend(order = 1, title.position = "top", nrow = 2, byrow = TRUE),
-           linetype = guide_legend(order = 2, title.position = "top", nrow = 1,
-                                   override.aes = list(colour = "black"))))
+    guides(colour = guide_legend(title.position = "top", nrow = 2, byrow = TRUE)))
 leg_tree <- get_legend(
   cells_B[[1]] + leg_theme +
-    guides(colour   = guide_legend(title.position = "top", nrow = 3, byrow = TRUE),
-           linetype = "none"))
+    guides(colour = guide_legend(title.position = "top", nrow = 2, byrow = TRUE)))
 
-# 4 x 3 grid: row = predictor, columns = A, B, C;
-# empty rows (D, H, L) between the predictors, legends (P, Q) at the bottom
+# rows: predictors (empty rows D, H, L as spacing); P: legend
+legend_row <- plot_spacer() + wrap_elements(full = leg_shrub) + wrap_elements(full = leg_tree) +
+  plot_spacer() + plot_layout(nrow = 1, widths = c(0.12, 1, 1.55, 0.12))
+
 grid_cells <- list(cells_A[[1]], cells_B[[1]], cells_C[[1]], plot_spacer(),
                    cells_A[[2]], cells_B[[2]], cells_C[[2]], plot_spacer(),
                    cells_A[[3]], cells_B[[3]], cells_C[[3]], plot_spacer(),
                    cells_A[[4]], cells_B[[4]], cells_C[[4]],
-                   wrap_elements(full = leg_shrub), wrap_elements(full = leg_tree))
+                   legend_row)
 
-fig2 <- wrap_plots(grid_cells, design = "ABC\nDDD\nEFG\nHHH\nIJK\nLLL\nMNO\nPQ#",
-                   widths = c(1, 1, 1.1),
-                   heights = c(1, 0.16, 1, 0.16, 1, 0.16, 1, 1.25)) &
-  theme(legend.position = "none",   # legends are drawn below (A) and (B)
+fig2 <- wrap_plots(grid_cells, design = "ABC\nDDD\nEFG\nHHH\nIJK\nLLL\nMNO\nPPP",
+                   widths = c(1, 1, 1.3),
+                   heights = c(1, 0.12, 1, 0.12, 1, 0.12, 1, 0.42)) &
+  theme(legend.position = "none",   # legends are drawn in the bottom row
         plot.tag = element_text(size = base_size + 1, face = "bold"))
 fig2
 
 ggsave(here("figures", "fig2_gam_meta.pdf"), fig2,
-       width = 190, height = 280, units = "mm", device = "pdf")
+       width = 190, height = 260, units = "mm", device = "pdf")
 ggsave(here("figures", "fig2_gam_meta.png"), fig2,
-       width = 190, height = 280, units = "mm", dpi = 300)
+       width = 190, height = 260, units = "mm", dpi = 300)
 ```
 
 # Session info
