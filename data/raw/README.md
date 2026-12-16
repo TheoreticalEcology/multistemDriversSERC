@@ -31,8 +31,10 @@ SERC. Data provided by the SERC research group (Jessica Shue).
 File: `species_traitsUSDA.csv`
 
 Growth habit and life form of the species in the SERC plot. One row per species 
-code of `SERC_species.csv`, with three additional columns:
+code of `SERC_species.csv` (columns `spcode`, `genus`, `species`, `family`, 
+`authority`, `idlevel`), with three additional columns:
 
+- `speciesname`: species name used in tables and figures (genus-level codes as "Genus sp." or "Genus spp.").
 - `growth.habitsUSDA`: all growth habits listed in the USDA PLANTS Database (https://plants.usda.gov), retrieved by species code. Several habits are separated by commas; their order does not indicate which one is predominant. For genus-level codes, the habits are those of the whole genus.
 - `life.form`: life form used in the analysis (tree, shrub or liana).
 
@@ -41,4 +43,23 @@ How `life.form` was assigned:
 - **One growth habit in USDA PLANTS** (Tree, Shrub or Vine): `life.form` agrees 
   with the USDA habit (Vine = liana).
 - **"Shrub, Tree" in USDA PLANTS** (28 codes): we checked further with the local forest specialist (co-author Jessica Shue) and other sources such as: the Missouri Botanical Garden Plant Finder  (https://www.missouribotanicalgarden.org/PlantFinder/), the NC State Extension Plant Toolbox (https://plants.ces.ncsu.edu) and, where available, the USFS Fire Effects Information System (https://www.fs.usda.gov/database/feis/).
+- **Other combinations in USDA PLANTS** (9 codes: "Shrub, Vine", "Subshrub, Vine", 
+  "Forb/herb, Shrub, Subshrub, Vine", "Shrub, Subshrub", "Shrub, Subshrub, Tree", 
+  "Subshrub", "Forb/herb, Subshrub"): codes including Vine were classified as liana, 
+  except *Rosa multiflora* (ROMU; USDA: Subshrub, Vine), which was classified as shrub, 
+  as in most of the sources listed above. All other codes were classified as shrub. 
+  `RUBUS` (*Rubus* spp.) has no living individuals in census 1 and no `life.form`.
+- **No USDA habit** (`UNKN`, `UNK3`): unidentified individuals, excluded from the analysis.
+
+## Basemap
+
+File: `usgs_topo_basemap.tif`
+
+USGS topographic base map tiles (USGSTopo, zoom 14) around the plot, used for Fig. 1B. 
+Downloaded by `scripts/09_figures.qmd` if the file is missing. Public domain. 
+Credit: Map services and data available from U.S. Geological Survey, National Geospatial Program.
+
+## Licence
+
+Data licence: to be confirmed (pending permission from data owners).
 

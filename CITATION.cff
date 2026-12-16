@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this code or data, please cite it as below."
+title: "multistemDriversSERC"
+abstract: "Data and R code for the analysis of multi-stem architecture of woody plants in the SERC ForestGEO plot."
+type: software
+authors:
+  - given-names: Oscar
+    family-names: Trautner
+  - given-names: Florian
+    family-names: Hartig
+  - given-names: Jessica
+    family-names: Shue
+  - given-names: Sean
+    family-names: McMahon
+  - given-names: Melina
+    family-names: de Souza Leite
+version: 1.0.0
+date-released: 2026-12-16
+license: MIT
+repository-code: "https://github.com/TheoreticalEcology/multistemDriversSERC"
+# TODO: add the Zenodo DOI after the release
+# doi: 10.5281/zenodo.XXXXXXX
