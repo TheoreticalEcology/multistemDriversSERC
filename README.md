@@ -1,5 +1,7 @@
 # multistemDriversSERC
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25305988.svg)](https://doi.org/10.5281/zenodo.25305988)
+
 Data and R code for: Trautner, O., Hartig, F., Shue, J., McMahon, S. & de Souza Leite, M. (submitted). *What makes woody plants have more than one stem? Investigating multi-stem architecture in a temperate forest.* Basic and Applied Ecology. [citation to be added]
 
 ## How to run
@@ -24,7 +26,7 @@ Open `multistemDriversSERC.Rproj`. Run the R scripts with `Rscript scripts/<file
 
 - R 4.5.2
 - mgcv 1.9-3, glmmTMB 1.1.13, DHARMa 0.5.0, mgcViz 0.2.1, marginaleffects 1.0.0, metafor 5.2-1, ggeffects 2.3.1
-- gstat, sf 1.0-23, terra 1.9-11, maptiles 0.11.0, tidyterra 1.3.1, ggspatial 1.1.11, rnaturalearthdata 1.0.0
+- gstat 2.1.6, sf 1.0-23, terra 1.9-11, maptiles 0.11.0, tidyterra 1.3.1, ggspatial 1.1.11, rnaturalearthdata 1.0.0
 - tidyverse 2.0.0, here 1.0.2, patchwork 1.3.2, GGally 2.4.0, ggrepel 0.9.8; Quarto
 - forestexplorR: `remotes::install_github("sgraham9319/forestexplorR@fe85943")`
 
@@ -62,4 +64,4 @@ See [`data/raw/README.md`](data/raw/README.md) for sources and life-form classif
 
 ## How to cite
 
-Trautner, O., Hartig, F., Shue, J., McMahon, S. & de Souza Leite, M. (2026). multistemDriversSERC (v1.0.0). Zenodo. https://doi.org/10.5281/zenodo.XXXXXXX
+Trautner, O., Hartig, F., Shue, J., McMahon, S. & de Souza Leite, M. (2026). multistemDriversSERC: Code and data for: What makes woody plants have more than one stem? Investigating multi-stem architecture in a temperate forest (v1.0.0). Zenodo. https://doi.org/10.5281/zenodo.25305988
