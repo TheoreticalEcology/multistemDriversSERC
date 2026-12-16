@@ -25,6 +25,7 @@ library(sf)
 library(maptiles)
 library(terra)
 library(tidyterra)
+library(ggspatial)
 
 load(here("data", "clean", "serc_analysis.Rdata"))
 load(here("data", "clean", "soil_moisture_grid.Rdata"))
@@ -48,34 +49,18 @@ get_legend <- function(p) {
 
 # Figure 1: Site map and soil moisture
 
-(A) Kriged soil moisture with the analysed individuals. (B) Plot location on the USGS topographic base map (public domain; stored in `data/raw/usgs_topo_basemap.tif`).
+(A) Location of the plot in the eastern USA (Natural Earth, public domain). (B) Plot on the USGS topographic base map (public domain; stored in `data/raw/usgs_topo_basemap.tif`). (C) Kriged soil moisture with the analysed individuals.
 
-```{r fig1-soil}
+```{r fig1-maps}
 theme_map <- theme_classic(base_size = base_size) +
   theme(axis.line = element_blank(), axis.text = element_blank(), axis.ticks = element_blank(),
         axis.title = element_blank(), panel.border = element_rect(colour = "black", fill = NA),
         plot.tag = element_text(face = "bold"))
 
-p_soil <- ggplot() +
-  geom_raster(data = soil_grid, aes(x, y, fill = soil.moist), interpolate = TRUE) +
-  geom_point(data = serc_analysis, aes(gx, gy, colour = "Analysed individuals"),
-             size = 0.08, alpha = 0.35) +
-  scale_colour_manual(values = "grey15", name = NULL,
-                      guide = guide_legend(override.aes = list(size = 1.5, alpha = 1),
-                                           theme = theme(legend.key.width = unit(3, "mm")))) +
-  scale_fill_gradient(low = "grey100", high = "#08519C", limits = c(0, 100),
-                      oob = scales::squish, name = "Soil moisture (%VWC)",
-                      guide = guide_colourbar(title.position = "top",
-                                              theme = theme(legend.key.width = unit(30, "mm"),
-                                                            legend.key.height = unit(3, "mm")))) +
-  coord_equal(expand = FALSE) +
-  labs(tag = "(A)") +
-  theme_map +
-  theme(legend.position = "top", legend.justification = "right", legend.box.just = "bottom",
-        legend.spacing.x = unit(5, "mm"), legend.margin = margin(0, 0, 0, 0))
-```
+scale_bar <- annotation_scale(location = "bl", style = "bar", bar_cols = c("black", "white"),
+                              text_cex = 0.6, height = unit(1.3, "mm"), width_hint = 0.3,
+                              pad_x = unit(2, "mm"), pad_y = unit(2, "mm"))
 
-```{r fig1-site}
 # plot corner, Maryland State Plane (EPSG:26985)
 x0 <- 438020.193
 y0 <- 135593.497
@@ -85,8 +70,25 @@ plot_sq <- st_as_sfc(st_bbox(c(xmin = x0, ymin = y0, xmax = x0 + 400, ymax = y0 
 plot_bb <- st_bbox(plot_sq)
 ctr <- st_coordinates(st_centroid(plot_sq))
 
+# (A) eastern USA
+serc <- st_transform(st_centroid(plot_sq), 4326)
+serc_lab <- sprintf("%.2f\u00b0N\n%.2f\u00b0W", st_coordinates(serc)[2], -st_coordinates(serc)[1])
+serc_xy <- st_coordinates(st_transform(serc, 5070))
+states <- rnaturalearthdata::states50 %>% st_as_sf() %>% filter(adm0_a3 %in% c("USA", "CAN", "MEX"))
+
+p_usa <- ggplot() +
+  geom_sf(data = states, fill = "grey93", colour = "grey60", linewidth = 0.15) +
+  geom_sf(data = serc, shape = 21, fill = "black", colour = "white", size = 2, stroke = 0.5) +
+  annotate("text", x = serc_xy[1] + 80000, y = serc_xy[2], label = serc_lab, hjust = 0, size = 2.2) +
+  scale_bar +
+  coord_sf(crs = 5070, xlim = serc_xy[1] + c(-2300000, 1100000),
+           ylim = serc_xy[2] + c(-1700000, 1130000), expand = FALSE) +
+  labs(tag = "(A)") +
+  theme_map + theme(panel.background = element_rect(fill = "#dbe9f6", colour = NA))
+
+# (B) local map, 6 x 5 km
 map_bb <- st_bbox(c(xmin = ctr[1] - 1500, xmax = ctr[1] + 4500,
-                    ymin = ctr[2] - 5000, ymax = ctr[2] + 3000), crs = st_crs(3857))
+                    ymin = ctr[2] - 2500, ymax = ctr[2] + 2500), crs = st_crs(3857))
 
 # USGS base map, downloaded only if the file is missing
 basemap_file <- here("data", "raw", "usgs_topo_basemap.tif")
@@ -97,36 +99,54 @@ if (!file.exists(basemap_file)) {
     citation = "USGS The National Map")
   writeRaster(get_tiles(st_as_sfc(map_bb), provider = usgs, zoom = 14, crop = TRUE), basemap_file)
 }
-tiles <- rast(basemap_file)
+tiles <- crop(rast(basemap_file), ext(map_bb[c("xmin", "xmax", "ymin", "ymax")]))
 
 p_site <- ggplot() +
   geom_spatraster_rgb(data = tiles, maxcell = Inf) +
-  geom_sf(data = plot_sq, fill = NA, colour = "black", linewidth = 0.7) +
+  geom_sf(data = plot_sq, fill = NA, colour = "black", linewidth = 0.6) +
   annotate("label", x = mean(plot_bb[c("xmin", "xmax")]), y = plot_bb["ymin"] - 80,
-           label = "400 m", vjust = 1, size = 2.6, fontface = "bold",
+           label = "400 m", vjust = 1, size = 2.2, fontface = "bold", fill = "white", border.colour = NA) +
+  annotate("label", x = map_bb["xmin"] + 80, y = map_bb["ymax"] - 80,
+           label = "Basemap: USGS The National Map", hjust = 0, vjust = 1, size = 1.6,
            fill = "white", border.colour = NA) +
-  annotate("label", x = map_bb["xmax"] - 100, y = map_bb["ymin"] + 100,
-           label = "Basemap: USGS The National Map", hjust = 1, vjust = 0, size = 2,
-           fill = "white", border.colour = NA) +
+  scale_bar +
+  annotation_north_arrow(location = "tr", height = unit(7, "mm"), width = unit(5, "mm"),
+                         pad_x = unit(2, "mm"), pad_y = unit(2, "mm"),
+                         style = north_arrow_orienteering(fill = c("black", "white"), text_size = 6)) +
   coord_sf(crs = 3857, expand = FALSE) +
   labs(tag = "(B)") +
   theme_map
+
+# (C) soil moisture
+p_soil <- ggplot() +
+  geom_raster(data = soil_grid, aes(x, y, fill = soil.moist), interpolate = TRUE) +
+  geom_point(data = serc_analysis, aes(gx, gy, colour = "Individuals"), size = 0.08, alpha = 0.35) +
+  scale_colour_manual(values = "grey15", name = NULL,
+                      guide = guide_legend(override.aes = list(size = 1.5, alpha = 1))) +
+  scale_fill_gradient(low = "grey100", high = "#08519C", limits = c(0, 100),
+                      oob = scales::squish, name = "Soil\nmoisture\n(%VWC)",
+                      guide = guide_colourbar(theme = theme(legend.key.width = unit(3, "mm"),
+                                                            legend.key.height = unit(18, "mm")))) +
+  coord_equal(expand = FALSE) +
+  labs(tag = "(C)") +
+  theme_map +
+  theme(legend.position = "right", legend.justification = "top", legend.box.just = "left",
+        legend.margin = margin(0, 0, 0, 0), legend.title = element_text(size = base_size - 1),
+        legend.text = element_text(size = base_size - 2))
 ```
 
 ```{r fig1-combine}
 #| fig-width: 7.5
-#| fig-height: 4.6
+#| fig-height: 3.8
 
-fig1 <- wrap_elements(full = get_legend(p_soil)) + plot_spacer() +
-  (p_soil + theme(legend.position = "none")) + p_site +
-  plot_layout(design = "AB\nCD", heights = c(0.12, 1), widths = c(1.33, 1))
+fig1 <- (p_usa / p_site) - p_soil + plot_layout(widths = c(0.6, 1))
 fig1
 
 dir.create(here("output", "figures", "main"), showWarnings = FALSE, recursive = TRUE)
 ggsave(here("output", "figures", "main", "fig1_site_soilmoisture.pdf"), fig1,
-       width = 190, height = 118, units = "mm", device = "pdf")
+       width = 190, height = 96, units = "mm", device = "pdf")
 ggsave(here("output", "figures", "main", "fig1_site_soilmoisture.png"), fig1,
-       width = 190, height = 118, units = "mm", dpi = 300)
+       width = 190, height = 96, units = "mm", dpi = 300)
 ```
 
 # Figure 2: Species overview
@@ -415,8 +435,9 @@ meta_dat <- bind_rows(
   ame_total  %>% mutate(level = "pooled", lifeform = "all", species = "ALL"),
   ame_pooled %>% mutate(level = "pooled",
                         species = if_else(lifeform == "shrub", "SHRUBS", "TREES")),
-  ame_sp     %>% select(term, estimate, conf.low, conf.high, lifeform, species) %>%
-    mutate(level = "species"))
+  ame_sp     %>% select(term, estimate, conf.low, conf.high, p.value, lifeform, species) %>%
+    mutate(level = "species")) %>%
+  mutate(sig = p.value < 0.05)
 
 meta_lims <- meta_dat %>%
   group_by(term) %>%
@@ -466,12 +487,17 @@ for (v in var_levels) {
     geom_segment(data = filter(d_sp, cut_low),
                  aes(x = estimate, xend = low_c, y = pos, yend = pos, colour = species),
                  linewidth = 0.5, arrow = meta_arrow) +
-    geom_point(data = d_sp, aes(x = estimate, y = pos, colour = species), size = 1.4) +
+    # filled: p < 0.05, open: n.s.
+    geom_point(data = d_sp, aes(x = estimate, y = pos, colour = species,
+                                fill = if_else(sig, species, "ns")),
+               shape = 21, size = 1.9, stroke = 0.7) +
     geom_linerange(data = d_pool, aes(y = pos, xmin = conf.low, xmax = conf.high),
                    linewidth = 0.9) +
-    geom_point(data = d_pool, aes(x = estimate, y = pos),
-               fill = "white", shape = 23, size = 1.9, stroke = 0.8) +
+    geom_point(data = d_pool, aes(x = estimate, y = pos, fill = if_else(sig, "pooled", "ns")),
+               shape = 23, size = 2.3, stroke = 0.8) +
     scale_colour_manual(values = c(shrub_cols, tree_cols), guide = "none") +
+    scale_fill_manual(values = c(shrub_cols, tree_cols, pooled = "black", ns = "white"),
+                      guide = "none") +
     scale_y_reverse(breaks = meta_pos$pos, labels = parse(text = meta_labels),
                     expand = expansion(add = 0.4)) +
     labs(subtitle = paste0(var_labels_meta[[v]], "\n(tree - shrub: ",
