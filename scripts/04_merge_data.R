@@ -12,7 +12,7 @@ load(here("data", "clean", "serc_tree.Rdata"))
 load(here("data", "clean", "serc_stem.Rdata"))
 load(here("data", "clean", "neighborhood_census1.Rdata"))
 load(here("data", "clean", "soil_moisture_kriged.Rdata"))
-species_traits <-  read.csv(here("data", "raw", "species_traits.csv"))
+species_traits <-  read.csv(here("data", "raw", "species_traitsUSDA.csv"))
 
 # taking only alive trees with >= 1 stems and with species identification
 tree_alive <- tree %>%

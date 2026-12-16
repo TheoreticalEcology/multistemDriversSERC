@@ -28,8 +28,17 @@ SERC. Data provided by the SERC research group (Jessica Shue).
 
 ## Species Trait Classification
 
-File: `species_traits.csv`
+File: `species_traitsUSDA.csv`
 
-Growth form classification for species in the SERC plot, compiled from the TRY Plant Trait Database (Kattge et al. 2020, Global Change Biology, https://doi.org/10.1111/gcb.14904).
+Growth habit and life form of the species in the SERC plot. One row per species 
+code of `SERC_species.csv`, with three additional columns:
 
-This classification table is the analysis-ready output.
+- `growth.habitsUSDA`: all growth habits listed in the USDA PLANTS Database (https://plants.usda.gov), retrieved by species code. Several habits are separated by commas; their order does not indicate which one is predominant. For genus-level codes, the habits are those of the whole genus.
+- `life.form`: life form used in the analysis (tree, shrub or liana).
+
+How `life.form` was assigned:
+
+- **One growth habit in USDA PLANTS** (Tree, Shrub or Vine): `life.form` agrees 
+  with the USDA habit (Vine = liana).
+- **"Shrub, Tree" in USDA PLANTS** (28 codes): we checked further with the local forest specialist (co-author Jessica Shue) and other sources such as: the Missouri Botanical Garden Plant Finder  (https://www.missouribotanicalgarden.org/PlantFinder/), the NC State Extension Plant Toolbox (https://plants.ces.ncsu.edu) and, where available, the USFS Fire Effects Information System (https://www.fs.usda.gov/database/feis/).
+

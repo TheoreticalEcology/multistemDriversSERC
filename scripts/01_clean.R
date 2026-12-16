@@ -78,29 +78,17 @@ stem$sp[stem$sp %in% c("UNKN", "UNK3")] <- NA
 n_distinct(stem$sp[stem$status == "A"], na.rm = TRUE)
 
 # Life form 
-# life forms from species_traits (TRY, most common classification)
+# life forms from species_traitsUSDA (sources: see data/raw/README.md)
 
-species_traits <- read.csv(here("data", "raw", "species_traits.csv"))
+species_traits <- read.csv(here("data", "raw", "species_traitsUSDA.csv"))
 
 sp_lifeform <- species_traits %>%
-  select(sp = spcode, lifeform = growth.form) %>%   
+  select(sp = spcode, lifeform = life.form) %>%   
   distinct()
 
 stopifnot(!any(duplicated(sp_lifeform$sp)))
 
 stem <- stem %>% left_join(sp_lifeform, by = "sp")
-
-# 7 species have no growth form in species_traits -> classified by us
-stem <- stem %>%
-  mutate(lifeform = case_when(
-    !is.na(lifeform) ~ lifeform,
-    sp == "CATO6"  ~ "tree",    # Carya tomentosa
-    sp == "CARYA"  ~ "tree",    # Carya sp.
-    sp == "VITIS"  ~ "liana",   # Vitis spp.
-    sp == "LIGUS2" ~ "shrub",   # Ligustrum sp.
-    sp == "SANIC4" ~ "shrub",   # Sambucus nigra spp. canadensis
-    sp == "VACCI"  ~ "shrub",   # Vaccinium spp.
-    sp == "QUERC"  ~ "tree"))   # Quercus spp. (only dead stems in census1)
 
 table(stem$lifeform, useNA = "always")
 

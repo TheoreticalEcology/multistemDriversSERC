@@ -13,7 +13,9 @@ VIDE,Viburnum dentatum,shrub,5,4,1,0.2,FALSE
 VACCI,Vaccinium spp.,shrub,4,2,2,0.5,FALSE
 RHAR3,Rhododendron arborescens,shrub,3,2,1,0.3333333333333333,FALSE
 AMCA4,Amelanchier canadensis,shrub,2,2,0,0,FALSE
+ARSP2,Aralia spinosa,shrub,2,1,1,0.5,FALSE
 LOMA6,Lonicera maackii,shrub,1,1,0,0,FALSE
+RHTY,Rhus typhina,shrub,1,1,0,0,FALSE
 VIAC,Viburnum acerifolium,shrub,1,1,0,0,FALSE
 FAGR,Fagus grandifolia,tree,6072,5678,394,0.06488801054018445,TRUE
 CACA18,Carpinus caroliniana,tree,3963,3566,397,0.10017663386323493,TRUE
@@ -51,7 +53,6 @@ JUNI,Juglans nigra,tree,4,4,0,0,FALSE
 CARYA,Carya sp.,tree,3,3,0,0,FALSE
 PITA,Pinus taeda,tree,3,3,0,0,FALSE
 SANI,Salix nigra,tree,3,1,2,0.6666666666666666,FALSE
-ARSP2,Aralia spinosa,tree,2,1,1,0.5,FALSE
 ELAN,Elaeagnus angustifolia,tree,2,2,0,0,FALSE
 MORU2,Morus rubra,tree,2,2,0,0,FALSE
 ALJU,Albizia julibrissin,tree,1,1,0,0,FALSE
@@ -61,4 +62,3 @@ CECA4,Cercis canadensis,tree,1,1,0,0,FALSE
 POGR4,Populus grandidentata,tree,1,1,0,0,FALSE
 QUMO4,Quercus montana,tree,1,1,0,0,FALSE
 QUST,Quercus stellata,tree,1,1,0,0,FALSE
-RHTY,Rhus typhina,tree,1,1,0,0,FALSE

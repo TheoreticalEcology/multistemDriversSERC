@@ -1,0 +1,93 @@
+spcode,genus,species,family,authority,idlevel,speciesname,growth.habitsUSDA,life.form
+ACNE2,Acer,negundo,Aceraceae,L.,species,Acer negundo,Tree,tree
+ACRU,Acer,rubrum,Aceraceae,L.,species,Acer rubrum,Tree,tree
+AIAL,Ailanthus,altissima,Simaroubaceae,(Mill.) Swingle,species,Ailanthus altissima,Tree,tree
+AMAR3,Amelanchier,arborea,Rosaceae,(Michx. f.) Fernald,species,Amelanchier arborea,"Shrub, Tree",tree
+AMCA4,Amelanchier,canadensis,Rosaceae,(L.) Medik.,species,Amelanchier canadensis,"Shrub, Tree",shrub
+ARSP2,Aralia,spinosa,Araliaceae,L.,species,Aralia spinosa,"Shrub, Tree",shrub
+ASTR,Asimina,triloba,Annonaceae,(L.) Dunal,species,Asimina triloba,"Shrub, Tree",tree
+BENI,Betula,nigra,Betulaceae,L.,species,Betula nigra,Tree,tree
+BRPA4,Broussonetia,papyrifera,Moraceae,(L.) L'Her. ex Vent.,species,Broussonetia papyrifera,Tree,tree
+CARA2,Campsis,radicans,Bignoniaceae,(L.) Seem. ex Bureau,species,Campsis radicans,Vine,liana
+CACA18,Carpinus,caroliniana,Betulaceae,Walter,species,Carpinus caroliniana,"Shrub, Tree",tree
+CACO15,Carya,cordiformis,Juglandaceae,(Wangenh.) K. Koch,species,Carya cordiformis,Tree,tree
+CAGL8,Carya,glabra,Juglandaceae,(Mill.) Sweet,species,Carya glabra,Tree,tree
+CATO6,Carya,tomentosa,Juglandaceae,(L.) Nutt.,species,Carya tomentosa,Tree,tree
+CARYA,Carya,sp.,Juglandaceae,Nutt.,genus,Carya sp.,Tree,tree
+COAL2,Cornus,alternifolia,Cornaceae,L. f.,species,Cornus alternifolia,"Shrub, Tree",shrub
+COAM2,Cornus,amomum,Cornaceae,Mill.,species,Cornus amomum,Shrub,shrub
+COFL2,Cornus,florida,Cornaceae,L.,species,Cornus florida,"Shrub, Tree",tree
+CEOC,Celtis,occidentalis,Ulmaceae,L.,species,Celtis occidentalis,"Shrub, Tree",tree
+CEOR7,Celastrus,orbiculatus,Celastraceae,Thunb.,species,Celastrus orbiculatus,Vine,liana
+CECA4,Cercis,canadensis,Fabaceae,L.,species,Cercis canadensis,"Shrub, Tree",tree
+DIVI5,Diospyros,virginiana,Ebenaceae,L.,species,Diospyros virginiana,Tree,tree
+EUAM9,Euonymus,americanus,Celastraceae,L.,species,Euonymus americanus,"Forb/herb, Subshrub",shrub
+FAGR,Fagus,grandifolia,Fagaceae,Ehrh.,species,Fagus grandifolia,Tree,tree
+FRAM2,Fraxinus,americana,Oleaceae,L.,species,Fraxinus americana,Tree,tree
+FRPE,Fraxinus,pennsylvanica,Oleaceae,Marshall,species,Fraxinus pennsylvanica,Tree,tree
+ILOP,Ilex,opaca,Aquifoliaceae,Aiton,species,Ilex opaca,"Shrub, Tree",tree
+JUNI,Juglans,nigra,Juglandaceae,L.,species,Juglans nigra,Tree,tree
+JUVI,Juniperus,virginiana,Cupressaceae,L.,species,Juniperus virginiana,Tree,tree
+KALA,Kalmia,latifolia,Ericaceae,L.,species,Kalmia latifolia,"Shrub, Tree",shrub
+LIGUS2,Ligustrum,sp.,Oleaceae,L.,genus,Ligustrum sp.,"Shrub, Tree",shrub
+LIBE3,Lindera,benzoin,Lauraceae,(L.) Blume,species,Lindera benzoin,"Shrub, Tree",shrub
+LIST2,Liquidambar,styraciflua,Hamamelidaceae,L.,species,Liquidambar styraciflua,Tree,tree
+LITU,Liriodendron,tulipifera,Magnoliaceae,L.,species,Liriodendron tulipifera,Tree,tree
+LOJA,Lonicera,japonica,Caprifoliaceae,Thunb.,species,Lonicera japonica,Vine,liana
+MOAL,Morus,alba,Moraceae,L.,species,Morus alba,"Shrub, Tree",tree
+MORU2,Morus,rubra,Moraceae,L.,species,Morus rubra,Tree,tree
+NYSY,Nyssa,sylvatica,Cornaceae,Marshall,species,Nyssa sylvatica,Tree,tree
+PAQU2,Parthenocissus,quinquefolia,Vitaceae,(L.) Planch.,species,Parthenocissus quinquefolia,Vine,liana
+PIEC2,Pinus,echinata,Pinaceae,Mill.,species,Pinus echinata,Tree,tree
+PITA,Pinus,taeda,Pinaceae,L.,species,Pinus taeda,Tree,tree
+PIVI2,Pinus,virginiana,Pinaceae,Mill.,species,Pinus virginiana,Tree,tree
+PLOC,Platanus,occidentalis,Platanaceae,L.,species,Platanus occidentalis,Tree,tree
+POGR4,Populus,grandidentata,Salicaceae,Michx.,species,Populus grandidentata,Tree,tree
+PRAV,Prunus,avium,Rosaceae,(L.) L.,species,Prunus avium,Tree,tree
+PRSE2,Prunus,serotina,Rosaceae,Ehrh.,species,Prunus serotina,"Shrub, Tree",tree
+QUAL,Quercus,alba,Fagaceae,L.,species,Quercus alba,Tree,tree
+QUCO2,Quercus,coccinea,Fagaceae,Munchh.,species,Quercus coccinea,Tree,tree
+QUFA,Quercus,falcata,Fagaceae,Michx.,species,Quercus falcata,Tree,tree
+QUMI,Quercus,michauxii,Fagaceae,Nutt.,species,Quercus michauxii,Tree,tree
+QUPA2,Quercus,palustris,Fagaceae,Munchh.,species,Quercus palustris,Tree,tree
+QUPH,Quercus,phellos,Fagaceae,L.,species,Quercus phellos,Tree,tree
+QUMO4,Quercus,montana,Fagaceae,Willd.,species,Quercus montana,Tree,tree
+QURU,Quercus,rubra,Fagaceae,L.,species,Quercus rubra,Tree,tree
+QUST,Quercus,stellata,Fagaceae,Wangenh.,species,Quercus stellata,Tree,tree
+QUVE,Quercus,velutina,Fagaceae,Lam.,species,Quercus velutina,Tree,tree
+QUERC,Quercus,spp.,Fagaceae,L.,genus,Quercus spp.,"Shrub, Tree",tree
+FRCA13,Frangula,caroliniana,Rhamnaceae,(Walter) A. Gray,species,Frangula caroliniana,"Shrub, Tree",shrub
+TORA2,Toxicodendron,radicans,Anacardiaceae,(L.) Kuntze,species,Toxicodendron radicans,"Forb/herb, Shrub, Subshrub, Vine",liana
+RHTY,Rhus,typhina,Anacardiaceae,L.,species,Rhus typhina,"Shrub, Tree",shrub
+ROPS,Robinia,pseudoacacia,Fabaceae,L.,species,Robinia pseudoacacia,Tree,tree
+ROMU,Rosa,multiflora,Rosaceae,Thunb.,species,Rosa multiflora,"Subshrub, Vine",shrub
+SANI,Salix,nigra,Salicaceae,Marshall,species,Salix nigra,Tree,tree
+SANIC4,Sambucus,nigra spp. canadensis,Caprifoliaceae,(L.) R. Bolli,subspecies,Sambucus nigra spp. canadensis,"Shrub, Tree",shrub
+SAAL5,Sassafras,albidum,Lauraceae,(Nutt.) Nees,species,Sassafras albidum,"Shrub, Tree",tree
+ULAM,Ulmus,americana,Ulmaceae,L.,species,Ulmus americana,Tree,tree
+ULRU,Ulmus,rubra,Ulmaceae,Muhl.,species,Ulmus rubra,Tree,tree
+VACCI,Vaccinium,spp.,Ericaceae,L.,genus,Vaccinium spp.,"Shrub, Subshrub, Tree",shrub
+VIAC,Viburnum,acerifolium,Caprifoliaceae,L.,species,Viburnum acerifolium,"Shrub, Subshrub",shrub
+VIDE,Viburnum,dentatum,Caprifoliaceae,L.,species,Viburnum dentatum,"Shrub, Tree",shrub
+VIPR,Viburnum,prunifolium,Caprifoliaceae,L.,species,Viburnum prunifolium,"Shrub, Tree",shrub
+VITIS,Vitis,spp.,Vitaceae,L.,genus,Vitis spp.,"Shrub, Vine",liana
+ALJU,Albizia,julibrissin,Fabaceae,Durazz.,species,Albizia julibrissin,"Shrub, Tree",tree
+TIAM,Tilia,americana,Tiliaceae,L.,species,Tilia americana,Tree,tree
+ILVE,Ilex,verticillata,Aquifoliaceae,(L.) A. Gray,species,Ilex verticillata,"Shrub, Tree",shrub
+UNKN,Unknown,Unknown,Unknown,none,none,Unknown Unknown,NA,NA
+SMRO,Smilax,rotundifolia,Smilacaceae,L.,species,Smilax rotundifolia,"Shrub, Vine",liana
+WISTE,Wisteria,spp.,Fabaceae,Nutt.,genus,Wisteria spp.,Vine,liana
+ELAN,Elaeagnus,angustifolia,Elaeagnaceae,L.,species,Elaeagnus angustifolia,"Shrub, Tree",tree
+PATO2,Paulownia,tomentosa,Scrophulariaceae,(Thunb.) Siebold & Zucc. ex Steud,species,Paulownia tomentosa,Tree,tree
+LOMA6,Lonicera,maackii,Caprifoliaceae,(Rupr.) Herder,species,Lonicera maackii,Shrub,shrub
+VACO,Vaccinium,corymbosum,Ericaceae,L.,species,Vaccinium corymbosum,Shrub,shrub
+RHAR3,Rhododendron,arborescens,Ericaceae,(Pursh) Torr.,species,Rhododendron arborescens,Shrub,shrub
+HEHE,Hedera,helix,Araliaceae,L.,species,Hedera helix,Vine,liana
+CEOC2,Cephalanthus,occidentalis,Rubiaceae,L.,species,Cephalanthus occidentalis,"Shrub, Tree",shrub
+ELUM,Elaeagnus,umbellata,Elaeagnaceae,Thunb.,species,Elaeagnus umbellata,Shrub,shrub
+UNK3,Unknown 3,unknown 3,Rosaceae,Unknown,family,Unknown 3 unknown 3,NA,NA
+RUBUS,Rubus,spp.,Rosaceae,L.,genus,Rubus spp.,"Forb/herb, Shrub, Subshrub, Vine",NA
+ULMUS,Ulmus,spp.,Ulmaceae,L.,genus,Ulmus spp.,"Shrub, Tree",tree
+PINUS,Pinus,spp.,Pinaceae,L.,genus,Pinus spp.,"Shrub, Tree",tree
+PYCA80,Pyrus,calleryana,Rosaceae,Decne.,species,Pyrus calleryana,Tree,tree
+ROPA,Rosa,palustris,Rosaceae,Marshall,species,Rosa palustris,Subshrub,shrub
