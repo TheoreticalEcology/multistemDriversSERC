@@ -1,6 +1,6 @@
 # multistemDriversSERC
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25305988.svg)](https://doi.org/10.5281/zenodo.25305988)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25334475.svg)](https://doi.org/10.5281/zenodo.25334475)
 
 Data and R code for: Trautner, O., Hartig, F., Shue, J., McMahon, S. & de Souza Leite, M. (submitted). *What makes woody plants have more than one stem? Investigating multi-stem architecture in a temperate forest.* Basic and Applied Ecology. [citation to be added]
 
@@ -64,4 +64,4 @@ See [`data/raw/README.md`](data/raw/README.md) for sources and life-form classif
 
 ## How to cite
 
-Trautner, O., Hartig, F., Shue, J., McMahon, S. & de Souza Leite, M. (2026). multistemDriversSERC: Code and data for: What makes woody plants have more than one stem? Investigating multi-stem architecture in a temperate forest (v1.0.0). Zenodo. https://doi.org/10.5281/zenodo.25305988
+Trautner, O., Hartig, F., Shue, J., McMahon, S. & de Souza Leite, M. (2026). multistemDriversSERC: Code and data for: What makes woody plants have more than one stem? Investigating multi-stem architecture in a temperate forest (v0.8). Zenodo. https://doi.org/10.5281/zenodo.25334475
