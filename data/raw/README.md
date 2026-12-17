@@ -59,7 +59,3 @@ USGS topographic base map tiles (USGSTopo, zoom 14) around the plot, used for Fi
 Downloaded by `scripts/09_figures.qmd` if the file is missing. Public domain. 
 Credit: Map services and data available from U.S. Geological Survey, National Geospatial Program.
 
-## Licence
-
-Data licence: to be confirmed (pending permission from data owners).
-
