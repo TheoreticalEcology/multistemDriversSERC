@@ -128,6 +128,10 @@ p_soil <- ggplot() +
                       guide = guide_colourbar(theme = theme(legend.key.width = unit(3, "mm"),
                                                             legend.key.height = unit(18, "mm")))) +
   coord_equal(expand = FALSE) +
+  annotate("rect", xmin = 115, xmax = 152, ymin = 7, ymax = 18,
+            color = NA, 
+            fill = "white", alpha = 0.7)+
+   scale_bar +
   labs(tag = "(C)") +
   theme_map +
   theme(legend.position = "right", legend.justification = "top", legend.box.just = "left",
