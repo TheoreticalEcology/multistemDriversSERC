@@ -2,7 +2,7 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25334475.svg)](https://doi.org/10.5281/zenodo.25334475)
 
-Data and R code for: Trautner, O., Hartig, F., Shue, J., McMahon, S. & de Souza Leite, M. (submitted). *What makes woody plants have more than one stem? Investigating multi-stem architecture in a temperate forest.* Basic and Applied Ecology. [citation to be added]
+Data and R code for: Trautner, O., Hartig, F., Shue, J., McMahon, S. & de Souza Leite, M. (submitted). *What makes woody plants have more than one stem? Investigating multi-stem architecture in a temperate forest.*
 
 ## How to run
 
@@ -59,8 +59,7 @@ See [`data/raw/README.md`](data/raw/README.md) for sources and life-form classif
 
 ## Licence
 
-- Code: MIT (see `LICENSE`).
-- Data licence: to be confirmed (pending permission from data owners).
+- MIT (see `LICENSE`).
 
 ## How to cite
 
