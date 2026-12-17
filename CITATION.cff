@@ -14,8 +14,8 @@ authors:
     family-names: McMahon
   - given-names: Melina
     family-names: de Souza Leite
-version: 1.0.0
+version: 0.8
 date-released: 2026-12-16
 license: MIT
 repository-code: "https://github.com/TheoreticalEcology/multistemDriversSERC"
-doi: 10.5281/zenodo.25305988
+doi: 10.5281/zenodo.25334475
